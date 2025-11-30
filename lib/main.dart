@@ -1,6 +1,4 @@
-import 'package:carbonedge/auth_screens/login_screen.dart';
-import 'package:carbonedge/main_home_screen.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:carbonedge/splash_screen.dart';
 import 'package:flutter/material.dart';
 
 import 'package:carbonedge/firebase_options.dart';
@@ -25,20 +23,7 @@ class CarbonEdgeApp extends StatelessWidget {
         brightness: Brightness.light,
         primarySwatch: Colors.blue,
       ),
-      home: StreamBuilder<User?>(
-        stream: FirebaseAuth.instance.authStateChanges(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Scaffold(
-              body: Center(child: CircularProgressIndicator()),
-            );
-          }
-          if (snapshot.hasData) {
-            return const MainHomeScreen();
-          }
-          return const LoginScreen();
-        },
-      ),
+      home: const SplashScreen(),
     );
   }
 }
