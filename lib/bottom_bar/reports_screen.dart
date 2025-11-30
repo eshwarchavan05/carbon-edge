@@ -210,36 +210,88 @@ class ReportsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  value: "Monthly Summary",
-                  items: ["Monthly Summary", "Quarterly Report", "Annual Audit"]
-                      .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                      .toList(),
-                  onChanged: (val) {},
-                  decoration: const InputDecoration(
-                    labelText: "Report Type",
-                  ),
-                  dropdownColor: AppTheme.surfaceLight,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  value: "Last 30 Days",
-                  items: ["Last 7 Days", "Last 30 Days", "Year to Date"]
-                      .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                      .toList(),
-                  onChanged: (val) {},
-                  decoration: const InputDecoration(
-                    labelText: "Date Range",
-                  ),
-                  dropdownColor: AppTheme.surfaceLight,
-                ),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              return constraints.maxWidth > 600
+                  ? Row(
+                      children: [
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            value: "Monthly Summary",
+                            items: [
+                              "Monthly Summary",
+                              "Quarterly Report",
+                              "Annual Audit"
+                            ]
+                                .map((e) =>
+                                    DropdownMenuItem(value: e, child: Text(e)))
+                                .toList(),
+                            onChanged: (val) {},
+                            decoration: const InputDecoration(
+                              labelText: "Report Type",
+                            ),
+                            dropdownColor: AppTheme.surfaceLight,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            value: "Last 30 Days",
+                            items: [
+                              "Last 7 Days",
+                              "Last 30 Days",
+                              "Year to Date"
+                            ]
+                                .map((e) =>
+                                    DropdownMenuItem(value: e, child: Text(e)))
+                                .toList(),
+                            onChanged: (val) {},
+                            decoration: const InputDecoration(
+                              labelText: "Date Range",
+                            ),
+                            dropdownColor: AppTheme.surfaceLight,
+                          ),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      children: [
+                        DropdownButtonFormField<String>(
+                          value: "Monthly Summary",
+                          items: [
+                            "Monthly Summary",
+                            "Quarterly Report",
+                            "Annual Audit"
+                          ]
+                              .map((e) =>
+                                  DropdownMenuItem(value: e, child: Text(e)))
+                              .toList(),
+                          onChanged: (val) {},
+                          decoration: const InputDecoration(
+                            labelText: "Report Type",
+                          ),
+                          dropdownColor: AppTheme.surfaceLight,
+                        ),
+                        const SizedBox(height: 16),
+                        DropdownButtonFormField<String>(
+                          value: "Last 30 Days",
+                          items: [
+                            "Last 7 Days",
+                            "Last 30 Days",
+                            "Year to Date"
+                          ]
+                              .map((e) =>
+                                  DropdownMenuItem(value: e, child: Text(e)))
+                              .toList(),
+                          onChanged: (val) {},
+                          decoration: const InputDecoration(
+                            labelText: "Date Range",
+                          ),
+                          dropdownColor: AppTheme.surfaceLight,
+                        ),
+                      ],
+                    );
+            },
           ),
           const SizedBox(height: 24),
           Wrap(

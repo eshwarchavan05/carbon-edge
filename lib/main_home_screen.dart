@@ -67,6 +67,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         ],
         backgroundColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
       ),
       body: _screens[_selectedIndex],
       bottomNavigationBar: Container(
