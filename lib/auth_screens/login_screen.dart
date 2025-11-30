@@ -1,6 +1,7 @@
 import 'package:carbonedge/auth_screens/singup_screen.dart';
 import 'package:carbonedge/main_home_screen.dart';
-import 'package:carbonedge/theme/colors.dart';
+import 'package:carbonedge/theme/app_theme.dart';
+import 'package:carbonedge/widgets/neon_card.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -18,11 +19,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _isLoading = false;
   bool _obscurePassword = true;
-
-  @override
-  void initState() {
-    super.initState();
-  }
 
   Future<void> _login() async {
     if (_formKey.currentState!.validate()) {
@@ -58,7 +54,10 @@ class _LoginScreenState extends State<LoginScreen> {
         if (mounted) {
           ScaffoldMessenger.of(
             context,
-          ).showSnackBar(SnackBar(content: Text(message)));
+          ).showSnackBar(SnackBar(
+            content: Text(message, style: const TextStyle(color: Colors.white)),
+            backgroundColor: AppTheme.neonRed,
+          ));
         }
       } finally {
         if (mounted) {
@@ -83,164 +82,176 @@ class _LoginScreenState extends State<LoginScreen> {
     final screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
-      backgroundColor: AppColors.textPrimary,
+      backgroundColor: AppTheme.background,
       body: SizedBox(
         height: screenHeight,
         child: Stack(
           children: [
+            // Background Elements (Optional: Add subtle gradients or shapes)
+            Positioned(
+              top: -100,
+              right: -100,
+              child: Container(
+                width: 300,
+                height: 300,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.neonCyan.withValues(alpha: 0.3),
+                      blurRadius: 100,
+                      spreadRadius: 20,
+                    ),
+                  ],
+                ),
+              ),
+            ),
             SafeArea(
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.05),
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.08),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
+                      // Logo and Title
+                      Center(
+                        child: Column(
                           children: [
-                            TextButton(
-                              onPressed: () {},
-                              child: Text(
-                                'Sign In',
-                                style: GoogleFonts.poppins(
-                                  color: AppColors.deepGreen,
-                                  fontSize: screenWidth * 0.04,
-                                  decoration: TextDecoration.underline,
-                                  decorationThickness: 2,
-                                  decorationColor: AppColors.deepGreen,
-                                ),
+                            Image.asset(
+                              'assets/logo.png',
+                              width: 120,
+                              height: 120,
+                            ),
+                            const SizedBox(height: 24),
+                            Text(
+                              "CarbonEdge",
+                              style: GoogleFonts.orbitron(
+                                fontSize: 32,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.neonCyan,
+                                letterSpacing: 1.5,
                               ),
                             ),
-                            TextButton(
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => const SignupScreen(),
-                                  ),
-                                );
-                              },
-                              child: Text(
-                                'Sign Up',
-                                style: GoogleFonts.poppins(
-                                  color: AppColors.deepGreen,
-                                  fontSize: screenWidth * 0.04,
-                                ),
+                            const SizedBox(height: 8),
+                            Text(
+                              "Industrial Intelligence",
+                              style: GoogleFonts.inter(
+                                fontSize: 14,
+                                color: AppTheme.textSecondary,
+                                letterSpacing: 2.0,
                               ),
                             ),
                           ],
-                        ),
-                      ),
-                      SizedBox(height: screenHeight * 0.04),
-                      Center(
-                        child: Image.asset(
-                          'assets/logo.png',
-                          width: 160,
-                          height: 160,
-                        ),
-                      ),
-                      SizedBox(height: screenHeight * 0.03),
-                      Text(
-                        'Welcome!',
-                        style: GoogleFonts.poppins(
-                          fontSize: screenWidth * 0.08,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.deepGreen,
-                        ),
-                      ),
-                      SizedBox(height: screenHeight * 0.01),
-                      Text(
-                        'Sign in to continue',
-                        style: GoogleFonts.poppins(
-                          fontSize: screenWidth * 0.04,
-                          color: AppColors.deepGreen,
                         ),
                       ),
                       SizedBox(height: screenHeight * 0.06),
-                      Form(
-                        key: _formKey,
-                        child: Column(
-                          children: [
-                            _buildTextField(
-                              controller: _emailController,
-                              hintText: 'Email',
-                              icon: Icons.email,
-                              keyboardType: TextInputType.emailAddress,
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Please enter your email';
-                                }
-                                if (!RegExp(
-                                  r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
-                                ).hasMatch(value)) {
-                                  return 'Enter a valid email address';
-                                }
-                                return null;
-                              },
-                            ),
-                            SizedBox(height: screenHeight * 0.03),
-                            _buildTextField(
-                              controller: _passwordController,
-                              hintText: 'Password',
-                              icon: Icons.lock,
-                              obscureText: _obscurePassword,
-                              suffixIcon: IconButton(
-                                icon: Icon(
-                                  _obscurePassword
-                                      ? Icons.visibility_off
-                                      : Icons.visibility,
-                                  color: AppColors.goldenAccent,
+
+                      // Login Form
+                      NeonCard(
+                        borderColor: AppTheme.neonCyan.withValues(alpha: 0.3),
+                        glow: true,
+                        padding: const EdgeInsets.all(24),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                "System Access",
+                                style: GoogleFonts.orbitron(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.textPrimary,
                                 ),
-                                onPressed: () {
-                                  setState(() {
-                                    _obscurePassword = !_obscurePassword;
-                                  });
+                              ),
+                              const SizedBox(height: 24),
+                              _buildTextField(
+                                controller: _emailController,
+                                hintText: 'Operator ID / Email',
+                                icon: Icons.person_outline,
+                                keyboardType: TextInputType.emailAddress,
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Please enter your email';
+                                  }
+                                  if (!RegExp(
+                                    r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                                  ).hasMatch(value)) {
+                                    return 'Enter a valid email address';
+                                  }
+                                  return null;
                                 },
                               ),
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Please enter your password';
-                                }
-                                if (value.length < 6) {
-                                  return 'Password must be at least 6 characters';
-                                }
-                                return null;
-                              },
-                            ),
-                            SizedBox(height: screenHeight * 0.075),
-                            _isLoading
-                                ? CircularProgressIndicator(
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      AppColors.deepGreen,
-                                    ),
-                                  )
-                                : ElevatedButton(
-                                    onPressed: _login,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: AppColors.deepGreen,
-                                      minimumSize: Size(
-                                        double.infinity,
-                                        screenHeight * 0.07,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(25),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      'Sign In',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: screenWidth * 0.045,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.textPrimary,
-                                      ),
-                                    ),
+                              const SizedBox(height: 16),
+                              _buildTextField(
+                                controller: _passwordController,
+                                hintText: 'Access Code',
+                                icon: Icons.lock_outline,
+                                obscureText: _obscurePassword,
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _obscurePassword
+                                        ? Icons.visibility_off
+                                        : Icons.visibility,
+                                    color: AppTheme.neonCyan,
                                   ),
-                          ],
+                                  onPressed: () {
+                                    setState(() {
+                                      _obscurePassword = !_obscurePassword;
+                                    });
+                                  },
+                                ),
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Please enter your password';
+                                  }
+                                  if (value.length < 6) {
+                                    return 'Password must be at least 6 characters';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 32),
+                              _isLoading
+                                  ? const Center(
+                                      child: CircularProgressIndicator(
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                          AppTheme.neonCyan,
+                                        ),
+                                      ),
+                                    )
+                                  : ElevatedButton(
+                                      onPressed: _login,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppTheme.neonCyan,
+                                        foregroundColor: Colors.black,
+                                        minimumSize: const Size(
+                                          double.infinity,
+                                          50,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                        ),
+                                        elevation: 0,
+                                      ),
+                                      child: Text(
+                                        'INITIALIZE SESSION',
+                                        style: GoogleFonts.orbitron(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.bold,
+                                          letterSpacing: 1.0,
+                                        ),
+                                      ),
+                                    ),
+                            ],
+                          ),
                         ),
                       ),
-                      SizedBox(height: screenHeight * 0.01),
+
+                      SizedBox(height: screenHeight * 0.04),
                       Center(
                         child: TextButton(
                           onPressed: () {
@@ -251,11 +262,22 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             );
                           },
-                          child: Text(
-                            'Don’t have an account? Sign Up',
-                            style: GoogleFonts.poppins(
-                              fontSize: screenWidth * 0.04,
-                              color: AppColors.deepGreen,
+                          child: RichText(
+                            text: TextSpan(
+                              text: "New Terminal? ",
+                              style: GoogleFonts.inter(
+                                color: AppTheme.textSecondary,
+                                fontSize: 14,
+                              ),
+                              children: [
+                                TextSpan(
+                                  text: "Register Access",
+                                  style: GoogleFonts.inter(
+                                    color: AppTheme.neonCyan,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -280,40 +302,32 @@ class _LoginScreenState extends State<LoginScreen> {
     TextInputType keyboardType = TextInputType.text,
     String? Function(String?)? validator,
   }) {
-    final screenWidth = MediaQuery.of(context).size.width;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.2),
-            spreadRadius: 2,
-            blurRadius: 5,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: TextFormField(
-        controller: controller,
-        obscureText: obscureText,
-        keyboardType: keyboardType,
-        decoration: InputDecoration(
-          prefixIcon: Icon(icon, color: AppColors.goldenAccent),
-          hintText: hintText,
-          hintStyle: GoogleFonts.poppins(
-            color: Colors.grey,
-            fontSize: screenWidth * 0.04,
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide.none,
-          ),
-          suffixIcon: suffixIcon,
+    return TextFormField(
+      controller: controller,
+      obscureText: obscureText,
+      keyboardType: keyboardType,
+      style: const TextStyle(color: AppTheme.textPrimary),
+      decoration: InputDecoration(
+        prefixIcon: Icon(icon, color: AppTheme.neonCyan),
+        hintText: hintText,
+        hintStyle: TextStyle(color: AppTheme.textSecondary.withValues(alpha: 0.5)),
+        filled: true,
+        fillColor: AppTheme.surface,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: AppTheme.surfaceLight),
         ),
-        validator: validator,
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: AppTheme.surfaceLight),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: AppTheme.neonCyan),
+        ),
+        suffixIcon: suffixIcon,
       ),
+      validator: validator,
     );
   }
 }

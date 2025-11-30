@@ -1,10 +1,11 @@
 import 'package:carbonedge/bottom_bar/ai_recommendations_screen.dart';
 import 'package:carbonedge/bottom_bar/alerts_screen.dart';
+import 'package:carbonedge/bottom_bar/connect_scada_screen.dart';
 import 'package:carbonedge/bottom_bar/dashboard_screen.dart';
 import 'package:carbonedge/bottom_bar/machines_screen.dart';
 import 'package:carbonedge/bottom_bar/reports_screen.dart';
 import 'package:carbonedge/profile_screen.dart';
-import 'package:carbonedge/theme/colors.dart';
+import 'package:carbonedge/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 class MainHomeScreen extends StatefulWidget {
@@ -18,15 +19,17 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   int _selectedIndex = 0;
 
   static const List<Widget> _screens = <Widget>[
-    DashboardScreen(), // Dashboard + Landing
-    MachinesScreen(), // Data Connection + Machine Detail
-    AlertsScreen(), // Alerts & Anomalies
-    AIRecommendationsScreen(), // AI Recommendations
-    ReportsScreen(), // ESG + Energy Savings
+    DashboardScreen(),
+    ConnectScadaScreen(),
+    MachinesScreen(),
+    AlertsScreen(),
+    AIRecommendationsScreen(),
+    ReportsScreen(),
   ];
 
   static const List<String> _titles = <String>[
     "Dashboard",
+    "Connect SCADA",
     "Machines",
     "Alerts",
     "AI Recommendations",
@@ -47,13 +50,13 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         title: Text(
           _titles[_selectedIndex],
           style: const TextStyle(
-            color: AppColors.primaryGreen,
+            color: AppTheme.neonCyan,
             fontWeight: FontWeight.bold,
           ),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.person, color: AppColors.primaryGreen),
+            icon: const Icon(Icons.person, color: AppTheme.neonCyan),
             onPressed: () {
               Navigator.push(
                 context,
@@ -62,33 +65,33 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
             },
           ),
         ],
-        backgroundColor: Colors.white,
-        elevation: 4,
-        shadowColor: Colors.black.withOpacity(0.5),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
       ),
       body: _screens[_selectedIndex],
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.1),
-              blurRadius: 10,
-              offset: const Offset(0, -5),
-            ),
-          ],
+          color: AppTheme.surface,
+          border: const Border(
+            top: BorderSide(color: AppTheme.surfaceLight, width: 1),
+          ),
         ),
         child: BottomNavigationBar(
-          selectedItemColor: AppColors.primaryGreen,
-          unselectedItemColor: Colors.grey,
+          selectedItemColor: AppTheme.neonCyan,
+          unselectedItemColor: AppTheme.textSecondary,
           currentIndex: _selectedIndex,
           onTap: _onItemTapped,
-          type: BottomNavigationBarType.fixed, // required for 5 tabs
-          backgroundColor: Colors.white,
-          elevation: 0, // Elevation handled by Container shadow
+          type: BottomNavigationBarType.fixed,
+          backgroundColor: AppTheme.surface,
+          elevation: 0,
           items: const [
             BottomNavigationBarItem(
               icon: Icon(Icons.dashboard),
               label: 'Dashboard',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.link),
+              label: 'Connect',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.memory),
@@ -98,7 +101,10 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
               icon: Icon(Icons.notifications),
               label: 'Alerts',
             ),
-            BottomNavigationBarItem(icon: Icon(Icons.lightbulb), label: 'AI'),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.lightbulb),
+              label: 'AI',
+            ),
             BottomNavigationBarItem(
               icon: Icon(Icons.bar_chart),
               label: 'Reports',

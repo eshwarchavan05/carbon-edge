@@ -1,4 +1,5 @@
 import 'package:carbonedge/splash_screen.dart';
+import 'package:carbonedge/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 import 'package:carbonedge/firebase_options.dart';
@@ -18,11 +19,7 @@ class CarbonEdgeApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'CarbonEdge',
-      theme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.light,
-        primarySwatch: Colors.blue,
-      ),
+      theme: AppTheme.darkTheme,
       home: const SplashScreen(),
     );
   }

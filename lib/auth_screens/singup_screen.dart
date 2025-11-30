@@ -1,5 +1,6 @@
 import 'package:carbonedge/main_home_screen.dart';
-import 'package:carbonedge/theme/colors.dart';
+import 'package:carbonedge/theme/app_theme.dart';
+import 'package:carbonedge/widgets/neon_card.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -21,17 +22,15 @@ class _SignupScreenState extends State<SignupScreen> {
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
 
-  @override
-  void initState() {
-    super.initState();
-  }
-
   Future<void> _signup() async {
     if (_formKey.currentState!.validate()) {
       if (_passwordController.text != _confirmPasswordController.text) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('Passwords do not match')));
+        ).showSnackBar(const SnackBar(
+          content: Text('Passwords do not match', style: TextStyle(color: Colors.white)),
+          backgroundColor: AppTheme.neonRed,
+        ));
         return;
       }
       setState(() {
@@ -66,7 +65,10 @@ class _SignupScreenState extends State<SignupScreen> {
         if (mounted) {
           ScaffoldMessenger.of(
             context,
-          ).showSnackBar(SnackBar(content: Text(message)));
+          ).showSnackBar(SnackBar(
+            content: Text(message, style: const TextStyle(color: Colors.white)),
+            backgroundColor: AppTheme.neonRed,
+          ));
         }
       } finally {
         if (mounted) {
@@ -92,194 +94,197 @@ class _SignupScreenState extends State<SignupScreen> {
     final screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
-      backgroundColor: AppColors.textPrimary, // White background
+      backgroundColor: AppTheme.background,
       body: SizedBox(
         height: screenHeight,
         child: Stack(
           children: [
+            // Background Elements
+            Positioned(
+              bottom: -100,
+              left: -100,
+              child: Container(
+                width: 300,
+                height: 300,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.neonGreen.withValues(alpha: 0.3),
+                      blurRadius: 100,
+                      spreadRadius: 20,
+                    ),
+                  ],
+                ),
+              ),
+            ),
             SafeArea(
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.05),
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.08),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
+                      // Logo and Title
+                      Center(
+                        child: Column(
                           children: [
-                            TextButton(
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => const LoginScreen(),
-                                  ),
-                                );
-                              },
-                              child: Text(
-                                'Sign In',
-                                style: GoogleFonts.poppins(
-                                  color: AppColors.deepGreen,
-                                  fontSize: screenWidth * 0.04,
-                                ),
+                            Image.asset(
+                              'assets/logo.png',
+                              width: 100,
+                              height: 100,
+                            ),
+                            const SizedBox(height: 24),
+                            Text(
+                              "New Operator",
+                              style: GoogleFonts.orbitron(
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.neonGreen,
+                                letterSpacing: 1.5,
                               ),
                             ),
-                            TextButton(
-                              onPressed: () {},
-                              child: Text(
-                                'Sign Up',
-                                style: GoogleFonts.poppins(
-                                  color: AppColors.deepGreen,
-                                  fontSize: screenWidth * 0.04,
-                                  decoration: TextDecoration.underline,
-                                  decorationThickness: 2,
-                                  decorationColor: AppColors.deepGreen,
-                                ),
+                            const SizedBox(height: 8),
+                            Text(
+                              "Register for Access",
+                              style: GoogleFonts.inter(
+                                fontSize: 14,
+                                color: AppTheme.textSecondary,
+                                letterSpacing: 1.0,
                               ),
                             ),
                           ],
                         ),
                       ),
                       SizedBox(height: screenHeight * 0.04),
-                      Center(
-                        child: Image.asset(
-                          'assets/logo.png',
-                          width: 160,
-                          height: 160,
-                        ),
-                      ),
-                      SizedBox(height: screenHeight * 0.03),
-                      Text(
-                        'Create an Account',
-                        style: GoogleFonts.poppins(
-                          fontSize: screenWidth * 0.08,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.deepGreen,
-                        ),
-                      ),
-                      // SizedBox(height: screenHeight * 0.01),
-                      Text(
-                        'Join us today',
-                        style: GoogleFonts.poppins(
-                          fontSize: screenWidth * 0.04,
-                          color: AppColors.deepGreen,
-                        ),
-                      ),
-                      SizedBox(height: screenHeight * 0.02),
-                      Form(
-                        key: _formKey,
-                        child: Column(
-                          children: [
-                            _buildTextField(
-                              controller: _emailController,
-                              hintText: 'Email',
-                              icon: Icons.email,
-                              keyboardType: TextInputType.emailAddress,
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Please enter your email';
-                                }
-                                if (!RegExp(
-                                  r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
-                                ).hasMatch(value)) {
-                                  return 'Enter a valid email address';
-                                }
-                                return null;
-                              },
-                            ),
-                            SizedBox(height: screenHeight * 0.03),
-                            _buildTextField(
-                              controller: _passwordController,
-                              hintText: 'Password',
-                              icon: Icons.lock,
-                              obscureText: _obscurePassword,
-                              suffixIcon: IconButton(
-                                icon: Icon(
-                                  _obscurePassword
-                                      ? Icons.visibility_off
-                                      : Icons.visibility,
-                                  color: AppColors.goldenAccent,
-                                ),
-                                onPressed: () {
-                                  setState(() {
-                                    _obscurePassword = !_obscurePassword;
-                                  });
+
+                      // Signup Form
+                      NeonCard(
+                        borderColor: AppTheme.neonGreen.withValues(alpha: 0.3),
+                        glow: true,
+                        padding: const EdgeInsets.all(24),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildTextField(
+                                controller: _emailController,
+                                hintText: 'Email Address',
+                                icon: Icons.email_outlined,
+                                keyboardType: TextInputType.emailAddress,
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Please enter your email';
+                                  }
+                                  if (!RegExp(
+                                    r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                                  ).hasMatch(value)) {
+                                    return 'Enter a valid email address';
+                                  }
+                                  return null;
                                 },
                               ),
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Please enter your password';
-                                }
-                                if (value.length < 6) {
-                                  return 'Password must be at least 6 characters';
-                                }
-                                return null;
-                              },
-                            ),
-                            SizedBox(height: screenHeight * 0.03),
-                            _buildTextField(
-                              controller: _confirmPasswordController,
-                              hintText: 'Confirm Password',
-                              icon: Icons.lock,
-                              obscureText: _obscureConfirmPassword,
-                              suffixIcon: IconButton(
-                                icon: Icon(
-                                  _obscureConfirmPassword
-                                      ? Icons.visibility_off
-                                      : Icons.visibility,
-                                  color: AppColors.goldenAccent,
-                                ),
-                                onPressed: () {
-                                  setState(() {
-                                    _obscureConfirmPassword =
-                                        !_obscureConfirmPassword;
-                                  });
-                                },
-                              ),
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Please confirm your password';
-                                }
-                                if (value != _passwordController.text) {
-                                  return 'Passwords do not match';
-                                }
-                                return null;
-                              },
-                            ),
-                            SizedBox(height: screenHeight * 0.075),
-                            _isLoading
-                                ? CircularProgressIndicator(
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      AppColors.deepGreen,
-                                    ),
-                                  )
-                                : ElevatedButton(
-                                    onPressed: _signup,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: AppColors.deepGreen,
-                                      minimumSize: Size(
-                                        double.infinity,
-                                        screenHeight * 0.07,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(25),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      'Sign Up',
-                                      style: GoogleFonts.poppins(
-                                        fontSize: screenWidth * 0.045,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.textPrimary,
-                                      ),
-                                    ),
+                              const SizedBox(height: 16),
+                              _buildTextField(
+                                controller: _passwordController,
+                                hintText: 'Password',
+                                icon: Icons.lock_outline,
+                                obscureText: _obscurePassword,
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _obscurePassword
+                                        ? Icons.visibility_off
+                                        : Icons.visibility,
+                                    color: AppTheme.neonGreen,
                                   ),
-                          ],
+                                  onPressed: () {
+                                    setState(() {
+                                      _obscurePassword = !_obscurePassword;
+                                    });
+                                  },
+                                ),
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Please enter your password';
+                                  }
+                                  if (value.length < 6) {
+                                    return 'Password must be at least 6 characters';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 16),
+                              _buildTextField(
+                                controller: _confirmPasswordController,
+                                hintText: 'Confirm Password',
+                                icon: Icons.lock_outline,
+                                obscureText: _obscureConfirmPassword,
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _obscureConfirmPassword
+                                        ? Icons.visibility_off
+                                        : Icons.visibility,
+                                    color: AppTheme.neonGreen,
+                                  ),
+                                  onPressed: () {
+                                    setState(() {
+                                      _obscureConfirmPassword =
+                                          !_obscureConfirmPassword;
+                                    });
+                                  },
+                                ),
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Please confirm your password';
+                                  }
+                                  if (value != _passwordController.text) {
+                                    return 'Passwords do not match';
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 32),
+                              _isLoading
+                                  ? const Center(
+                                      child: CircularProgressIndicator(
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                          AppTheme.neonGreen,
+                                        ),
+                                      ),
+                                    )
+                                  : ElevatedButton(
+                                      onPressed: _signup,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppTheme.neonGreen,
+                                        foregroundColor: Colors.black,
+                                        minimumSize: const Size(
+                                          double.infinity,
+                                          50,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                        ),
+                                        elevation: 0,
+                                      ),
+                                      child: Text(
+                                        'CREATE ACCOUNT',
+                                        style: GoogleFonts.orbitron(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.bold,
+                                          letterSpacing: 1.0,
+                                        ),
+                                      ),
+                                    ),
+                            ],
+                          ),
                         ),
                       ),
-                      SizedBox(height: screenHeight * 0.01),
+
+                      SizedBox(height: screenHeight * 0.04),
                       Center(
                         child: TextButton(
                           onPressed: () {
@@ -290,11 +295,22 @@ class _SignupScreenState extends State<SignupScreen> {
                               ),
                             );
                           },
-                          child: Text(
-                            'Already have an account? Sign In',
-                            style: GoogleFonts.poppins(
-                              fontSize: screenWidth * 0.04,
-                              color: AppColors.deepGreen,
+                          child: RichText(
+                            text: TextSpan(
+                              text: "Already Registered? ",
+                              style: GoogleFonts.inter(
+                                color: AppTheme.textSecondary,
+                                fontSize: 14,
+                              ),
+                              children: [
+                                TextSpan(
+                                  text: "Access Terminal",
+                                  style: GoogleFonts.inter(
+                                    color: AppTheme.neonGreen,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -319,43 +335,32 @@ class _SignupScreenState extends State<SignupScreen> {
     TextInputType keyboardType = TextInputType.text,
     String? Function(String?)? validator,
   }) {
-    final screenWidth = MediaQuery.of(context).size.width;
-
-    return Container(
-      decoration: BoxDecoration(
-        // color: AppColors.whiteColor,
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: [
-          BoxShadow(
-            // color: AppColors.greyColor.withOpacity(0.2),
-            color: Colors.grey.withOpacity(0.2),
-            spreadRadius: 2,
-            blurRadius: 5,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: TextFormField(
-        controller: controller,
-        obscureText: obscureText,
-        keyboardType: keyboardType,
-        decoration: InputDecoration(
-          prefixIcon: Icon(icon, color: AppColors.goldenAccent),
-          hintText: hintText,
-          hintStyle: GoogleFonts.poppins(
-            // color: AppColors.greyColor,
-            color: Colors.grey,
-            fontSize: screenWidth * 0.04,
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide.none,
-          ),
-          suffixIcon: suffixIcon,
+    return TextFormField(
+      controller: controller,
+      obscureText: obscureText,
+      keyboardType: keyboardType,
+      style: const TextStyle(color: AppTheme.textPrimary),
+      decoration: InputDecoration(
+        prefixIcon: Icon(icon, color: AppTheme.neonGreen),
+        hintText: hintText,
+        hintStyle: TextStyle(color: AppTheme.textSecondary.withValues(alpha: 0.5)),
+        filled: true,
+        fillColor: AppTheme.surface,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: AppTheme.surfaceLight),
         ),
-        validator: validator,
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: AppTheme.surfaceLight),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: AppTheme.neonGreen),
+        ),
+        suffixIcon: suffixIcon,
       ),
+      validator: validator,
     );
   }
 }
