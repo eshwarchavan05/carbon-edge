@@ -1,5 +1,6 @@
 import 'package:carbonedge/auth_screens/login_screen.dart';
-import 'package:carbonedge/theme/colors.dart';
+import 'package:carbonedge/theme/app_theme.dart';
+import 'package:carbonedge/widgets/neon_card.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -13,7 +14,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final User? user = FirebaseAuth.instance.currentUser;
-  bool _isDarkMode = false;
+  bool _isDarkMode = true; // Default to dark mode as per new theme
 
   Future<void> _logout() async {
     await FirebaseAuth.instance.signOut();
@@ -32,14 +33,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       appBar: AppBar(
         title: Text(
           "Profile & Settings",
-          style: GoogleFonts.poppins(
-            color: AppColors.primaryGreen,
+          style: GoogleFonts.orbitron(
+            color: AppTheme.neonCyan,
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: AppColors.primaryGreen),
+        iconTheme: const IconThemeData(color: AppTheme.neonCyan),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20.0),
@@ -51,27 +52,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 children: [
                   CircleAvatar(
                     radius: 50,
-                    backgroundColor: AppColors.lightGreen,
-                    child: Icon(
+                    backgroundColor: AppTheme.surfaceLight,
+                    child: const Icon(
                       Icons.person,
                       size: 50,
-                      color: AppColors.deepGreen,
+                      color: AppTheme.neonCyan,
                     ),
                   ),
                   const SizedBox(height: 10),
                   Text(
                     user?.displayName ?? "User Name",
-                    style: GoogleFonts.poppins(
+                    style: GoogleFonts.inter(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.deepGreen,
+                      color: AppTheme.textPrimary,
                     ),
                   ),
                   Text(
                     user?.email ?? "user@example.com",
-                    style: GoogleFonts.poppins(
+                    style: GoogleFonts.inter(
                       fontSize: 14,
-                      color: Colors.grey,
+                      color: AppTheme.textSecondary,
                     ),
                   ),
                 ],
@@ -80,10 +81,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 30),
             Text(
               "Account Details",
-              style: GoogleFonts.poppins(
+              style: GoogleFonts.orbitron(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: AppColors.deepGreen,
+                color: AppTheme.neonCyan,
               ),
             ),
             const SizedBox(height: 10),
@@ -102,38 +103,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 30),
             Text(
               "Settings",
-              style: GoogleFonts.poppins(
+              style: GoogleFonts.orbitron(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: AppColors.deepGreen,
+                color: AppTheme.neonCyan,
               ),
             ),
             const SizedBox(height: 10),
             SwitchListTile(
               title: Text(
                 "Dark Mode",
-                style: GoogleFonts.poppins(fontSize: 16),
+                style: GoogleFonts.inter(fontSize: 16, color: AppTheme.textPrimary),
               ),
               value: _isDarkMode,
               onChanged: (value) {
                 setState(() {
                   _isDarkMode = value;
                 });
-                // TODO: Implement actual theme switching logic
               },
-              secondary: const Icon(Icons.dark_mode_outlined),
-              activeColor: AppColors.primaryGreen,
+              secondary: const Icon(Icons.dark_mode_outlined, color: AppTheme.neonCyan),
+              activeTrackColor: AppTheme.neonCyan,
+              tileColor: AppTheme.surface,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
             ListTile(
-              leading: const Icon(Icons.settings_input_component_outlined),
+              leading: const Icon(Icons.settings_input_component_outlined, color: AppTheme.neonCyan),
               title: Text(
                 "Connection Settings",
-                style: GoogleFonts.poppins(fontSize: 16),
+                style: GoogleFonts.inter(fontSize: 16, color: AppTheme.textPrimary),
               ),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16, color: AppTheme.textSecondary),
               onTap: () {
                 // TODO: Navigate to connection settings
               },
+              tileColor: AppTheme.surface,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
 
             const SizedBox(height: 40),
@@ -142,7 +146,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: ElevatedButton(
                 onPressed: _logout,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.redAccent,
+                  backgroundColor: AppTheme.neonRed,
                   padding: const EdgeInsets.symmetric(vertical: 15),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
@@ -150,7 +154,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 child: Text(
                   "Logout",
-                  style: GoogleFonts.poppins(
+                  style: GoogleFonts.inter(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
@@ -165,36 +169,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildInfoTile(IconData icon, String title, String value) {
-    return Container(
+    return NeonCard(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 15),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            blurRadius: 5,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
       child: Row(
         children: [
-          Icon(icon, color: AppColors.primaryGreen),
+          Icon(icon, color: AppTheme.neonCyan),
           const SizedBox(width: 15),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 title,
-                style: GoogleFonts.poppins(fontSize: 12, color: Colors.grey),
+                style: GoogleFonts.inter(fontSize: 12, color: AppTheme.textSecondary),
               ),
               Text(
                 value,
-                style: GoogleFonts.poppins(
+                style: GoogleFonts.inter(
                   fontSize: 16,
                   fontWeight: FontWeight.w500,
+                  color: AppTheme.textPrimary,
                 ),
               ),
             ],

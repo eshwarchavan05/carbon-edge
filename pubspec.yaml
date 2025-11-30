@@ -38,6 +38,8 @@ dependencies:
   google_sign_in: ^7.2.0
   cloud_firestore: ^6.1.0
   google_fonts: ^6.3.2
+  fl_chart: ^0.68.0
+  percent_indicator: ^4.2.3
 
 dev_dependencies:
   flutter_test:
