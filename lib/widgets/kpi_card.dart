@@ -46,17 +46,20 @@ class KPICard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const Spacer(),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
+              Flexible(
+                child: Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.textPrimary,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               const SizedBox(width: 4),
@@ -78,12 +81,15 @@ class KPICard extends StatelessWidget {
                 size: 14,
               ),
               const SizedBox(width: 4),
-              Text(
-                trend,
-                style: TextStyle(
-                  color: isPositiveTrend ? AppTheme.neonGreen : AppTheme.neonRed,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
+              Expanded(
+                child: Text(
+                  trend,
+                  style: TextStyle(
+                    color: isPositiveTrend ? AppTheme.neonGreen : AppTheme.neonRed,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
