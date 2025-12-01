@@ -82,7 +82,6 @@ class _DashboardRightPanelState extends State<DashboardRightPanel>
           ),
           const SizedBox(height: 16),
           _buildEnergyWasteCard(),
-          _buildSavingsCard(),
           _buildCo2Card(),
 
         ],
@@ -313,64 +312,7 @@ class _DashboardRightPanelState extends State<DashboardRightPanel>
     );
   }
 
-  Widget _buildSavingsCard() {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppTheme.neonGreen.withValues(alpha: 0.2),
-            AppTheme.neonGreen.withValues(alpha: 0.05),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: AppTheme.neonGreen.withValues(alpha: 0.3),
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppTheme.neonGreen.withValues(alpha: 0.2),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.currency_rupee,
-              color: AppTheme.neonGreen,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 16),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "Est. Monthly Savings",
-                  style: TextStyle(
-                    color: AppTheme.textSecondary,
-                    fontSize: 12,
-                  ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  "₹ 1,50,000",
-                  style: TextStyle(
-                    color: AppTheme.textPrimary,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+
 
   Widget _buildCo2Card() {
     return Container(
