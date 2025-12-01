@@ -168,7 +168,7 @@ void main() {
 }
 
 class CarbonEdgeApp extends StatelessWidget {
-  const CarbonEdgeApp({Key? key}) : super(key: key);
+  const CarbonEdgeApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -188,7 +188,7 @@ class CarbonEdgeApp extends StatelessWidget {
 
 // ==================== MAIN PAGE ====================
 class AIOptimizationPage extends StatefulWidget {
-  const AIOptimizationPage({Key? key}) : super(key: key);
+  const AIOptimizationPage({super.key});
 
   @override
   State<AIOptimizationPage> createState() => _AIOptimizationPageState();
@@ -898,10 +898,10 @@ class NeonCard extends StatelessWidget {
   final Color glowColor;
 
   const NeonCard({
-    Key? key,
+    super.key,
     required this.child,
     this.glowColor = const Color(0xFFFF7A33),
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -933,12 +933,12 @@ class NeonButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   const NeonButton({
-    Key? key,
+    super.key,
     required this.label,
     required this.icon,
     required this.color,
     required this.onPressed,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

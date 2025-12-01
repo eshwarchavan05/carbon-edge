@@ -1,0 +1,26 @@
+{
+  "columns": [
+    "kiln_temperature",
+    "secondary_air_temp",
+    "kiln_pressure",
+    "rotary_speed_rpm",
+    "fuel_flow_rate",
+    "primary_airflow",
+    "secondary_airflow",
+    "motor_current",
+    "vibration_level",
+    "exhaust_o2",
+    "exhaust_co",
+    "exhaust_co2",
+    "feed_rate",
+    "kiln_torque",
+    "preheater_temp",
+    "clinker_temp"
+  ],
+  "seq_len": 60,
+  "threshold": 1.1785493993759155,
+  "n_features": 16,
+  "percentile": 99,
+  "val_mean_error": 1.005293607711792,
+  "val_std_error": 0.07448993623256683
+}
