@@ -127,7 +127,7 @@ class GeminiService {
   late final GenerativeModel _model;
 
   // TODO: Replace with your actual Gemini API key
-  static const String apiKey = 'AIzaSyBmMOjjTrlwbZ8IrqEaGYmd_uuD4YvGrUI';
+  static const String apiKey = 'SOHANKEY';
 
   GeminiService() {
     _model = GenerativeModel(
