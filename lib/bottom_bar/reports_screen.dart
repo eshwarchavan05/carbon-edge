@@ -1,12 +1,12 @@
 import 'dart:io';
-import 'dart:typed_data';
+
 import 'package:csv/csv.dart';
 import 'package:excel/excel.dart' as excel_lib;
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:open_file/open_file.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:pdf/pdf.dart';
+
 import 'package:pdf/widgets.dart' as pw;
 import 'package:percent_indicator/circular_percent_indicator.dart';
 
@@ -54,20 +54,24 @@ class _ReportsScreenState extends State<ReportsScreen> {
           LayoutBuilder(
             builder: (context, constraints) {
               final bool isWide = constraints.maxWidth > 900;
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (isWide) ...[
+              if (isWide) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Expanded(flex: 2, child: _buildESGScoreCard()),
                     const SizedBox(width: 24),
                     Expanded(flex: 3, child: _buildEmissionsChart()),
-                  ] else ...[
+                  ],
+                );
+              } else {
+                return Column(
+                  children: [
                     _buildESGScoreCard(),
                     const SizedBox(height: 24),
                     _buildEmissionsChart(),
                   ],
-                ],
-              );
+                );
+              }
             },
           ),
 
@@ -310,9 +314,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
       pw.Page(
         build: (context) => pw.Column(
           children: [
-            pw.Text("ESG Report - ${selectedReportType}", style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold)),
+            pw.Text("ESG Report - $selectedReportType", style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold)),
             pw.SizedBox(height: 20),
-            pw.Text("Date Range: ${selectedDateRange}"),
+            pw.Text("Date Range: $selectedDateRange"),
             pw.SizedBox(height: 40),
             pw.Text("ESG Score: 88/100 - Excellent", style: const pw.TextStyle(fontSize: 18)),
           ],
@@ -324,7 +328,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final file = File("${dir.path}/ESG_Report_${DateTime.now().millisecondsSinceEpoch}.pdf");
     await file.writeAsBytes(await pdf.save());
     OpenFile.open(file.path);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("PDF exported successfully!")));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("PDF exported successfully!")));
+    }
   }
 
   Future<void> _exportExcel() async {
@@ -350,7 +356,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final file = File("${dir.path}/ESG_Report_${DateTime.now().millisecondsSinceEpoch}.xlsx");
     file.writeAsBytesSync(excel.encode()!);
     OpenFile.open(file.path);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Excel file exported!")));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Excel file exported!")));
+    }
   }
 
   Future<void> _exportCSV() async {
@@ -364,7 +372,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final file = File("${dir.path}/emissions_${DateTime.now().millisecondsSinceEpoch}.csv");
     await file.writeAsString(csv);
     OpenFile.open(file.path);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("CSV exported!")));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("CSV exported!")));
+    }
   }
 
   void _simulateDownload(String name) {
