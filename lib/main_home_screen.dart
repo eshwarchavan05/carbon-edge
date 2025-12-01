@@ -23,7 +23,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
     ConnectScadaScreen(),
     MachinesScreen(),
     AlertsScreen(),
-    AIRecommendationsScreen(),
+    AIOptimizationPage(),
     ReportsScreen(),
   ];
 

@@ -18,9 +18,9 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  List<FlSpot> _energySpots = [];
-  List<FlSpot> _fuelSpots = [];
-  List<FlSpot> _pressureSpots = [];
+  final List<FlSpot> _energySpots = [];
+  final List<FlSpot> _fuelSpots = [];
+  final List<FlSpot> _pressureSpots = [];
   late Timer _timer;
   final Random _random = Random();
   double _xValue = 0;

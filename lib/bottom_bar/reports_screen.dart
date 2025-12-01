@@ -268,7 +268,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   Widget _buildDropdown(String label, String value, List<String> items) {
     return DropdownButtonFormField<String>(
-      value: value,
+      initialValue: value,
       decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
       items: items.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
       onChanged: (val) => setState(() => val == "Monthly Summary" ? selectedReportType = val! : selectedDateRange = val!),

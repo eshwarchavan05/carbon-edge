@@ -181,7 +181,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
             value: value,
             onChanged: (val) {},
             activeTrackColor: AppTheme.neonOrange.withValues(alpha: 0.3),
-            activeColor: AppTheme.neonOrange,
+            activeThumbColor: AppTheme.neonOrange,
           ),
         ],
       ),

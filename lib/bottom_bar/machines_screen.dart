@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:percent_indicator/circular_percent_indicator.dart';
 
 class MachinesScreen extends StatefulWidget {
   const MachinesScreen({super.key});
