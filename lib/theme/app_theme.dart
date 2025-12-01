@@ -12,6 +12,7 @@ class AppTheme {
   static const Color neonGreen = Color(0xFF00FF99);
   static const Color neonRed = Color(0xFFFF3333);
   static const Color neonAqua = Color(0xFF00F8D3);
+  static const Color neonPurple = Color(0xFFBC13FE);
 
   static const Color textPrimary = Color(0xFFE0E6ED);
   static const Color textSecondary = Color(0xFFA0AAB5);
