@@ -78,30 +78,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
         bool isWide = constraints.maxWidth > 1200;
 
         if (isWide) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          return Stack(
             children: [
-              const PlantExplorer(),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildHeader(),
-                      const SizedBox(height: 24),
-                      _buildKPIs(isWide),
-                      const SizedBox(height: 24),
-                      _buildMainChart(),
-                      const SizedBox(height: 24),
-                      _buildSecondaryCharts(),
-                      const SizedBox(height: 24),
-                      const PlantHeatmap(isMobile: false),
-                    ],
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const PlantExplorer(),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildHeader(),
+                          const SizedBox(height: 24),
+                          _buildKPIs(isWide),
+                          const SizedBox(height: 24),
+                          _buildMainChart(isWide: true),
+                          const SizedBox(height: 24),
+                          _buildSecondaryCharts(),
+                          const SizedBox(height: 24),
+                          const PlantHeatmap(isMobile: false),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                  const DashboardRightPanel(),
+                ],
               ),
-              const DashboardRightPanel(),
             ],
           );
         } else {
@@ -114,7 +118,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 const SizedBox(height: 24),
                 _buildKPIs(isWide),
                 const SizedBox(height: 24),
-                _buildMainChart(),
+                _buildMainChart(isWide: false),
                 const SizedBox(height: 24),
                 _buildSecondaryCharts(),
                 const SizedBox(height: 24),
@@ -144,10 +148,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         SizedBox(height: 8),
         Text(
           "Real-time metrics from SCADA and IIoT sensors.",
-          style: TextStyle(
-            fontSize: 14,
-            color: AppTheme.textSecondary,
-          ),
+          style: TextStyle(fontSize: 14, color: AppTheme.textSecondary),
         ),
       ],
     );
@@ -163,21 +164,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text(
-            "View:",
-            style: TextStyle(color: AppTheme.textSecondary),
-          ),
+          const Text("View:", style: TextStyle(color: AppTheme.textSecondary)),
           DropdownButton<String>(
             value: _selectedMachine,
             dropdownColor: AppTheme.surface,
             underline: const SizedBox(),
             style: const TextStyle(
-                color: AppTheme.textPrimary, fontWeight: FontWeight.bold),
-            icon: const Icon(Icons.keyboard_arrow_down,
-                color: AppTheme.textSecondary),
-            items: ["Kiln A", "Kiln B", "Kiln C"]
-                .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                .toList(),
+              color: AppTheme.textPrimary,
+              fontWeight: FontWeight.bold,
+            ),
+            icon: const Icon(
+              Icons.keyboard_arrow_down,
+              color: AppTheme.textSecondary,
+            ),
+            items: [
+              "Kiln A",
+              "Kiln B",
+              "Kiln C",
+            ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
             onChanged: (val) {
               setState(() {
                 _selectedMachine = val!;
@@ -190,70 +194,77 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildKPIs(bool isWide) {
-    return LayoutBuilder(builder: (context, constraints) {
-      double width = constraints.maxWidth;
-      int count = width > 800 ? 5 : 2;
-      double ratio = width > 800 ? 1.2 : 1.5;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        double width = constraints.maxWidth;
+        int count = width > 800 ? 5 : 2;
+        double ratio = width > 800 ? 1.2 : 1.5;
 
-      return GridView.count(
-        crossAxisCount: count,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
-        childAspectRatio: ratio,
-        children: const [
-          KPICard(
-            title: "Kiln Temperature",
-            value: "1,250",
-            unit: "°C",
-            trend: "↗",
-            isPositiveTrend: false,
-            accentColor: AppTheme.neonOrange,
-            icon: Icons.thermostat,
-          ),
-          KPICard(
-            title: "Motor Vibration",
-            value: "0.85",
-            unit: "mm/s",
-            trend: "↓",
-            isPositiveTrend: true,
-            accentColor: AppTheme.neonCyan,
-            icon: Icons.vibration,
-          ),
-          KPICard(
-            title: "Airflow Rate",
-            value: "18,500",
-            unit: "m³/s",
-            trend: "↗",
-            isPositiveTrend: true,
-            accentColor: AppTheme.neonCyan,
-            icon: Icons.air,
-          ),
-          KPICard(
-            title: "Power Consumption",
-            value: "4,500",
-            unit: "kW",
-            trend: "↓",
-            isPositiveTrend: true,
-            accentColor: AppTheme.neonOrange,
-            icon: Icons.electric_bolt,
-          ),
-          KPICard(
-            title: "Fuel Usage",
-            value: "320",
-            unit: "L/hr",
-            trend: "↗",
-            isPositiveTrend: false,
-            accentColor: AppTheme.neonRed,
-            icon: Icons.local_gas_station,
-          ),
-        ],
-      );
-    });
+        return GridView.count(
+          crossAxisCount: count,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          crossAxisSpacing: 16,
+          mainAxisSpacing: 16,
+          childAspectRatio: ratio,
+          children: [
+            KPICard(
+              title: "Kiln Temperature",
+              value: "1,250",
+              unit: "°C",
+              trend: "↗",
+              isPositiveTrend: false,
+              accentColor: AppTheme.neonOrange,
+              icon: Icons.thermostat,
+              isWeb: isWide,
+            ),
+            KPICard(
+              title: "Motor Vibration",
+              value: "0.85",
+              unit: "mm/s",
+              trend: "↓",
+              isPositiveTrend: true,
+              accentColor: AppTheme.neonCyan,
+              icon: Icons.vibration,
+              isWeb: isWide,
+            ),
+            KPICard(
+              title: "Airflow Rate",
+              value: "18,500",
+              unit: "m³/s",
+              trend: "↗",
+              isPositiveTrend: true,
+              accentColor: AppTheme.neonCyan,
+              icon: Icons.air,
+              isWeb: isWide,
+            ),
+            KPICard(
+              title: "Power Consumption",
+              value: "4,500",
+              unit: "kW",
+              trend: "↓",
+              isPositiveTrend: true,
+              accentColor: AppTheme.neonOrange,
+              icon: Icons.electric_bolt,
+              isWeb: isWide,
+            ),
+            KPICard(
+              title: "Fuel Usage",
+              value: "320",
+              unit: "L/hr",
+              trend: "↗",
+              isPositiveTrend: false,
+              accentColor: AppTheme.neonRed,
+              icon: Icons.local_gas_station,
+              isWeb: isWide,
+            ),
+          ],
+        );
+      },
+    );
   }
 
-  Widget _buildMainChart() {
+  Widget _buildMainChart({bool isWide = false}) {
     return NeonCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -262,11 +273,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                _buildChartTab("Temperature", _selectedChartTab == "Temperature"),
-                _buildChartTab("Vibration", _selectedChartTab == "Vibration"),
-                _buildChartTab("Pressure", _selectedChartTab == "Pressure"),
-                _buildChartTab("Load", _selectedChartTab == "Load"),
-                _buildChartTab("Airflow", _selectedChartTab == "Airflow"),
+                _buildChartTab(
+                  "Temperature",
+                  _selectedChartTab == "Temperature",
+                  isWide: isWide,
+                ),
+                _buildChartTab(
+                  "Vibration",
+                  _selectedChartTab == "Vibration",
+                  isWide: isWide,
+                ),
+                _buildChartTab(
+                  "Pressure",
+                  _selectedChartTab == "Pressure",
+                  isWide: isWide,
+                ),
+                _buildChartTab(
+                  "Load",
+                  _selectedChartTab == "Load",
+                  isWide: isWide,
+                ),
+                _buildChartTab(
+                  "Airflow",
+                  _selectedChartTab == "Airflow",
+                  isWide: isWide,
+                ),
               ],
             ),
           ),
@@ -342,16 +373,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         bool isWide = constraints.maxWidth > 800;
-        
+
         if (isWide) {
-          return Row(
-            children: [
-              Expanded(child: _buildRadarChart()),
-              const SizedBox(width: 16),
-              Expanded(child: _buildBarChart()),
-              const SizedBox(width: 16),
-              Expanded(child: _buildPieChart()),
-            ],
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _buildRadarChart()),
+                const SizedBox(width: 16),
+                Expanded(child: _buildBarChart()),
+                const SizedBox(width: 16),
+                Expanded(child: _buildPieChart()),
+              ],
+            ),
           );
         } else {
           return Column(
@@ -384,10 +418,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           const SizedBox(height: 8),
           const Text(
             "Multi-dimensional analysis",
-            style: TextStyle(
-              fontSize: 12,
-              color: AppTheme.textSecondary,
-            ),
+            style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
           ),
           const SizedBox(height: 24),
           SizedBox(
@@ -432,12 +463,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     'Pressure',
                     'Flow',
                     'Power',
-                    'Efficiency'
+                    'Efficiency',
                   ];
-                  return RadarChartTitle(
-                    text: titles[index],
-                    angle: angle,
-                  );
+                  return RadarChartTitle(text: titles[index], angle: angle);
                 },
                 titleTextStyle: const TextStyle(
                   color: AppTheme.textPrimary,
@@ -468,10 +496,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           const SizedBox(height: 8),
           const Text(
             "Last 6 hours comparison",
-            style: TextStyle(
-              fontSize: 12,
-              color: AppTheme.textSecondary,
-            ),
+            style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
           ),
           const SizedBox(height: 24),
           SizedBox(
@@ -487,8 +512,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     sideTitles: SideTitles(
                       showTitles: true,
                       getTitlesWidget: (value, meta) {
-                        const hours = ['14:00', '15:00', '16:00', '17:00', '18:00', '19:00'];
-                        if (value.toInt() >= 0 && value.toInt() < hours.length) {
+                        const hours = [
+                          '14:00',
+                          '15:00',
+                          '16:00',
+                          '17:00',
+                          '18:00',
+                          '19:00',
+                        ];
+                        if (value.toInt() >= 0 &&
+                            value.toInt() < hours.length) {
                           return Padding(
                             padding: const EdgeInsets.only(top: 8),
                             child: Text(
@@ -577,10 +610,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           const SizedBox(height: 8),
           const Text(
             "Current consumption breakdown",
-            style: TextStyle(
-              fontSize: 12,
-              color: AppTheme.textSecondary,
-            ),
+            style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
           ),
           const SizedBox(height: 24),
           SizedBox(
@@ -681,7 +711,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildChartTab(String label, bool isSelected) {
+  Widget _buildChartTab(String label, bool isSelected, {bool isWide = false}) {
     return GestureDetector(
       onTap: () {
         setState(() {
@@ -702,7 +732,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
           label,
           style: TextStyle(
             color: isSelected ? AppTheme.textPrimary : AppTheme.textSecondary,
-            fontSize: 12,
+            fontSize: isWide ? 14 : 12,
+            fontWeight: isWide && isSelected
+                ? FontWeight.bold
+                : FontWeight.normal,
           ),
         ),
       ),
@@ -727,7 +760,10 @@ class _LegendItem extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 8),
-        Text(label, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11)),
+        Text(
+          label,
+          style: const TextStyle(color: AppTheme.textSecondary, fontSize: 11),
+        ),
       ],
     );
   }

@@ -83,7 +83,6 @@ class _DashboardRightPanelState extends State<DashboardRightPanel>
           const SizedBox(height: 16),
           _buildEnergyWasteCard(),
           _buildCo2Card(),
-
         ],
       ),
     );
@@ -102,8 +101,9 @@ class _DashboardRightPanelState extends State<DashboardRightPanel>
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: AppTheme.neonRed
-                        .withValues(alpha: 0.3 * _pulseController.value),
+                    color: AppTheme.neonRed.withValues(
+                      alpha: 0.3 * _pulseController.value,
+                    ),
                     blurRadius: 8 + (4 * _pulseController.value),
                     spreadRadius: 2 * _pulseController.value,
                   ),
@@ -131,10 +131,7 @@ class _DashboardRightPanelState extends State<DashboardRightPanel>
             ),
             Text(
               "Real-time updates",
-              style: TextStyle(
-                fontSize: 12,
-                color: AppTheme.textSecondary,
-              ),
+              style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
             ),
           ],
         ),
@@ -149,6 +146,7 @@ class _DashboardRightPanelState extends State<DashboardRightPanel>
     required IconData icon,
     required bool isSelected,
   }) {
+    final isWeb = !widget.isMobile;
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
@@ -162,8 +160,7 @@ class _DashboardRightPanelState extends State<DashboardRightPanel>
         ),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color:
-              isSelected ? color : color.withValues(alpha: 0.3),
+          color: isSelected ? color : color.withValues(alpha: 0.3),
           width: 1,
         ),
         boxShadow: isSelected
@@ -192,7 +189,7 @@ class _DashboardRightPanelState extends State<DashboardRightPanel>
                     color: color.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Icon(icon, color: color, size: 20),
+                  child: Icon(icon, color: color, size: isWeb ? 24 : 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -201,10 +198,10 @@ class _DashboardRightPanelState extends State<DashboardRightPanel>
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppTheme.textPrimary,
                           fontWeight: FontWeight.w600,
-                          fontSize: 14,
+                          fontSize: isWeb ? 16 : 14,
                           height: 1.2,
                         ),
                       ),
@@ -213,15 +210,19 @@ class _DashboardRightPanelState extends State<DashboardRightPanel>
                         children: [
                           Icon(
                             Icons.access_time,
-                            size: 10,
-                            color: AppTheme.textSecondary.withValues(alpha: 0.7),
+                            size: isWeb ? 12 : 10,
+                            color: AppTheme.textSecondary.withValues(
+                              alpha: 0.7,
+                            ),
                           ),
                           const SizedBox(width: 4),
                           Text(
                             subtitle,
                             style: TextStyle(
-                              color: AppTheme.textSecondary.withValues(alpha: 0.7),
-                              fontSize: 11,
+                              color: AppTheme.textSecondary.withValues(
+                                alpha: 0.7,
+                              ),
+                              fontSize: isWeb ? 13 : 11,
                             ),
                           ),
                         ],
@@ -252,8 +253,6 @@ class _DashboardRightPanelState extends State<DashboardRightPanel>
     );
   }
 
-
-
   Widget _buildEnergyWasteCard() {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -261,9 +260,7 @@ class _DashboardRightPanelState extends State<DashboardRightPanel>
       decoration: BoxDecoration(
         color: AppTheme.surfaceLight.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: AppTheme.neonOrange.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: AppTheme.neonOrange.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
@@ -290,10 +287,7 @@ class _DashboardRightPanelState extends State<DashboardRightPanel>
               children: [
                 Text(
                   "Energy Waste",
-                  style: TextStyle(
-                    color: AppTheme.textSecondary,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
                 ),
                 SizedBox(height: 4),
                 Text(
@@ -312,8 +306,6 @@ class _DashboardRightPanelState extends State<DashboardRightPanel>
     );
   }
 
-
-
   Widget _buildCo2Card() {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -321,27 +313,18 @@ class _DashboardRightPanelState extends State<DashboardRightPanel>
       decoration: BoxDecoration(
         color: AppTheme.surfaceLight.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: AppTheme.neonCyan.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: AppTheme.neonCyan.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.eco,
-                color: AppTheme.neonCyan,
-                size: 16,
-              ),
+              const Icon(Icons.eco, color: AppTheme.neonCyan, size: 16),
               const SizedBox(width: 8),
               const Text(
                 "CO₂ Reduction",
-                style: TextStyle(
-                  color: AppTheme.textSecondary,
-                  fontSize: 12,
-                ),
+                style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
               ),
               const Spacer(),
               Text(
