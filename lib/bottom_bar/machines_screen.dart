@@ -52,32 +52,37 @@ class _MachinesScreenState extends State<MachinesScreen>
 
       switch (tabIndex) {
         case 0: // Temperature - slow drift + oscillation
-          y = 182 + 7 * sin(x * 0.25 + phase) + 0.015 * x + (_random.nextDouble() - 0.5) * 1.2;
+          y = 185 + 5 * sin(x * 0.2 + phase) + (_random.nextDouble() - 0.5) * 2.0;
           break;
         case 1: // Vibration - noisy with spikes
-          y = 1.3 +
-              sin(x * 3 + phase * 4) * 0.6 +
-              sin(x * 10) * 0.25 +
-              (x ~/ 7 % 6 == 0 ? _random.nextDouble() * 4 : 0) +
-              (_random.nextDouble() - 0.5) * 0.35;
+          y = 2.5 +
+              sin(x * 5 + phase * 6) * 1.0 +
+              (_random.nextDouble() - 0.5) * 1.5;
+          if (_random.nextDouble() > 0.9) y += 2.0; // Occasional spike
           break;
         case 2: // Pressure - pulses every ~10s
-          y = 10.8 +
-              sin(x * 0.9 + phase) * 0.7 +
-              (sin(x * 0.18) > 0.8 ? 1.8 : 0) +
-              (_random.nextDouble() - 0.5) * 0.15;
+          y = 11.0 +
+              sin(x * 1.0 + phase) * 0.8 +
+              (_random.nextDouble() - 0.5) * 0.3;
+          if (sin(x * 0.2) > 0.8) y += 1.5;
           break;
         case 3: // Airflow - drops every 12s
-          y = 4350 +
-              sin(x * 0.35 + phase * 0.8) * 100 +
-              (x ~/ 12 % 8 == 0 ? -700 + _random.nextDouble() * 300 : 0) +
-              (_random.nextDouble() - 0.5) * 40;
+          y = 4200 +
+              sin(x * 0.5 + phase) * 150 +
+              (_random.nextDouble() - 0.5) * 50;
+          if (x % 15 < 2) y -= 400;
           break;
         case 4: // Power Load - step changes + ripple
-          double step = (x ~/ 10).floor() * 15;
-          y = 295 + step + sin(x * 2.5 + phase * 6) * 12 + (_random.nextDouble() - 0.5) * 8;
+          double step = (x % 20 > 10) ? 50 : 0;
+          y = 300 + step + sin(x * 3 + phase * 5) * 10 + (_random.nextDouble() - 0.5) * 5;
           break;
       }
+      
+      // Clamp values to prevent out of bounds
+      double min = _getMinY(tabIndex);
+      double max = _getMaxY(tabIndex);
+      y = y.clamp(min + (max - min) * 0.05, max - (max - min) * 0.05);
+      
       spots.add(FlSpot(x, y));
     }
     return spots;
