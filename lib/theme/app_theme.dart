@@ -6,12 +6,13 @@ class AppTheme {
   static const Color background = Color(0xFF0A0E17);
   static const Color surface = Color(0xFF111625);
   static const Color surfaceLight = Color(0xFF1A2133);
-  
+
   static const Color neonCyan = Color(0xFF00F0FF);
   static const Color neonOrange = Color(0xFFFF9900);
   static const Color neonGreen = Color(0xFF00FF99);
   static const Color neonRed = Color(0xFFFF3333);
-  
+  static const Color neonAqua = Color(0xFF00F8D3);
+
   static const Color textPrimary = Color(0xFFE0E6ED);
   static const Color textSecondary = Color(0xFFA0AAB5);
 
@@ -46,10 +47,7 @@ class AppTheme {
       ),
       textTheme: GoogleFonts.interTextTheme(
         ThemeData.dark().textTheme,
-      ).apply(
-        bodyColor: textPrimary,
-        displayColor: textPrimary,
-      ),
+      ).apply(bodyColor: textPrimary, displayColor: textPrimary),
       cardTheme: CardThemeData(
         color: surface,
         elevation: 0,
@@ -73,14 +71,9 @@ class AppTheme {
           backgroundColor: neonCyan,
           foregroundColor: background,
           elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          textStyle: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(

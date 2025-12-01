@@ -10,7 +10,7 @@ class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
 
   @override
-  _SignupScreenState createState() => _SignupScreenState();
+  State<SignupScreen> createState() => _SignupScreenState();
 }
 
 class _SignupScreenState extends State<SignupScreen> {
@@ -25,12 +25,15 @@ class _SignupScreenState extends State<SignupScreen> {
   Future<void> _signup() async {
     if (_formKey.currentState!.validate()) {
       if (_passwordController.text != _confirmPasswordController.text) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(
-          content: Text('Passwords do not match', style: TextStyle(color: Colors.white)),
-          backgroundColor: AppTheme.neonRed,
-        ));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Passwords do not match',
+              style: TextStyle(color: Colors.white),
+            ),
+            backgroundColor: AppTheme.neonRed,
+          ),
+        );
         return;
       }
       setState(() {
@@ -63,12 +66,15 @@ class _SignupScreenState extends State<SignupScreen> {
             message = 'An error occurred: ${e.message}';
         }
         if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(
-            content: Text(message, style: const TextStyle(color: Colors.white)),
-            backgroundColor: AppTheme.neonRed,
-          ));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                message,
+                style: const TextStyle(color: Colors.white),
+              ),
+              backgroundColor: AppTheme.neonRed,
+            ),
+          );
         }
       } finally {
         if (mounted) {
@@ -251,8 +257,8 @@ class _SignupScreenState extends State<SignupScreen> {
                                       child: CircularProgressIndicator(
                                         valueColor:
                                             AlwaysStoppedAnimation<Color>(
-                                          AppTheme.neonGreen,
-                                        ),
+                                              AppTheme.neonGreen,
+                                            ),
                                       ),
                                     )
                                   : ElevatedButton(
@@ -265,8 +271,9 @@ class _SignupScreenState extends State<SignupScreen> {
                                           50,
                                         ),
                                         shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(8),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
                                         ),
                                         elevation: 0,
                                       ),
@@ -343,7 +350,9 @@ class _SignupScreenState extends State<SignupScreen> {
       decoration: InputDecoration(
         prefixIcon: Icon(icon, color: AppTheme.neonGreen),
         hintText: hintText,
-        hintStyle: TextStyle(color: AppTheme.textSecondary.withValues(alpha: 0.5)),
+        hintStyle: TextStyle(
+          color: AppTheme.textSecondary.withValues(alpha: 0.5),
+        ),
         filled: true,
         fillColor: AppTheme.surface,
         border: OutlineInputBorder(
