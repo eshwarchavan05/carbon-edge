@@ -2,7 +2,9 @@ import 'package:carbonedge/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 class PlantExplorer extends StatefulWidget {
-  const PlantExplorer({super.key});
+  final Function(String) onMachineSelected;
+
+  const PlantExplorer({super.key, required this.onMachineSelected});
 
   @override
   State<PlantExplorer> createState() => _PlantExplorerState();
@@ -160,6 +162,7 @@ class _PlantExplorerState extends State<PlantExplorer> {
         setState(() {
           _selectedItem = title;
         });
+        widget.onMachineSelected(title);
       },
       child: Container(
         margin: const EdgeInsets.only(bottom: 4),

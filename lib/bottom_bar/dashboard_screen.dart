@@ -18,9 +18,9 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  List<FlSpot> _energySpots = [];
-  List<FlSpot> _fuelSpots = [];
-  List<FlSpot> _pressureSpots = [];
+  final List<FlSpot> _energySpots = [];
+  final List<FlSpot> _fuelSpots = [];
+  final List<FlSpot> _pressureSpots = [];
   late Timer _timer;
   final Random _random = Random();
   double _xValue = 0;
@@ -43,10 +43,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   void _generateInitialData() {
+    _regenerateDataForMachine(_selectedMachine);
+  }
+
+  void _regenerateDataForMachine(String machineName) {
+    _energySpots.clear();
+    _fuelSpots.clear();
+    _pressureSpots.clear();
+    _xValue = 0;
+
+    // Seed random based on machine name length to give deterministic but different starting points
+    int seed = machineName.length;
+    
     for (int i = 0; i < 30; i++) {
-      double energy = 40 + sin(i * 0.2) * 10 + _random.nextDouble() * 5;
-      double fuel = 30 + cos(i * 0.2) * 8 + _random.nextDouble() * 4;
-      double pressure = 25 + sin(i * 0.15) * 6 + _random.nextDouble() * 3;
+      double energy = 40 + sin(i * 0.2 + seed) * 10 + _random.nextDouble() * 5;
+      double fuel = 30 + cos(i * 0.2 + seed) * 8 + _random.nextDouble() * 4;
+      double pressure = 25 + sin(i * 0.15 + seed) * 6 + _random.nextDouble() * 3;
       _energySpots.add(FlSpot(i.toDouble(), energy));
       _fuelSpots.add(FlSpot(i.toDouble(), fuel));
       _pressureSpots.add(FlSpot(i.toDouble(), pressure));
@@ -55,19 +67,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   void _updateData() {
+    if (!mounted) return;
     setState(() {
       _xValue += 1;
-      double energy = 40 + sin(_xValue * 0.2) * 10 + _random.nextDouble() * 5;
-      double fuel = 30 + cos(_xValue * 0.2) * 8 + _random.nextDouble() * 4;
-      double pressure = 25 + sin(_xValue * 0.15) * 6 + _random.nextDouble() * 3;
+      // Add some variation based on selected machine
+      double offset = _selectedMachine.length.toDouble(); 
+      double energy = 40 + sin(_xValue * 0.2 + offset) * 10 + _random.nextDouble() * 5;
+      double fuel = 30 + cos(_xValue * 0.2 + offset) * 8 + _random.nextDouble() * 4;
+      double pressure = 25 + sin(_xValue * 0.15 + offset) * 6 + _random.nextDouble() * 3;
+      
       _energySpots.add(FlSpot(_xValue, energy));
       _fuelSpots.add(FlSpot(_xValue, fuel));
       _pressureSpots.add(FlSpot(_xValue, pressure));
+      
       if (_energySpots.length > 30) {
         _energySpots.removeAt(0);
         _fuelSpots.removeAt(0);
         _pressureSpots.removeAt(0);
       }
+    });
+  }
+
+  void _onMachineSelected(String machineName) {
+    setState(() {
+      _selectedMachine = machineName;
+      _regenerateDataForMachine(machineName);
     });
   }
 
@@ -83,7 +107,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const PlantExplorer(),
+                  PlantExplorer(onMachineSelected: _onMachineSelected),
                   Expanded(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.all(24),
@@ -98,7 +122,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           const SizedBox(height: 24),
                           _buildSecondaryCharts(),
                           const SizedBox(height: 24),
-                          const PlantHeatmap(isMobile: false),
+                          PlantHeatmap(isMobile: false, selectedMachine: _selectedMachine),
                         ],
                       ),
                     ),
@@ -122,7 +146,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 const SizedBox(height: 24),
                 _buildSecondaryCharts(),
                 const SizedBox(height: 24),
-                const PlantHeatmap(isMobile: true),
+                PlantHeatmap(isMobile: true, selectedMachine: _selectedMachine),
                 const SizedBox(height: 24),
                 const DashboardRightPanel(isMobile: true),
               ],
@@ -193,7 +217,129 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  List<Map<String, dynamic>> _getKPIsForMachine(String machineName) {
+    final random = Random(machineName.hashCode);
+    
+    // Helper to get random trend
+    String getTrend() => random.nextBool() ? "↗" : "↓";
+    bool getPos() => random.nextBool();
+
+    if (machineName.contains("Kiln")) {
+      double tempBase = 1000 + (random.nextInt(5) * 200).toDouble();
+      return [
+        {
+          "title": "Kiln Temperature",
+          "value": (tempBase + random.nextInt(150)).toString(),
+          "unit": "°C",
+          "trend": getTrend(),
+          "isPositive": getPos(),
+          "icon": Icons.thermostat,
+          "color": AppTheme.neonOrange,
+        },
+        {
+          "title": "Airflow Rate",
+          "value": (15000 + random.nextInt(8000)).toString(),
+          "unit": "m³/s",
+          "trend": getTrend(),
+          "isPositive": getPos(),
+          "icon": Icons.air,
+          "color": AppTheme.neonCyan,
+        },
+        {
+          "title": "Fuel Usage",
+          "value": (200 + random.nextInt(300)).toString(),
+          "unit": "L/hr",
+          "trend": getTrend(),
+          "isPositive": getPos(),
+          "icon": Icons.local_gas_station,
+          "color": AppTheme.neonRed,
+        },
+        {
+          "title": "O2 Level",
+          "value": (2 + random.nextDouble() * 3).toStringAsFixed(1),
+          "unit": "%",
+          "trend": getTrend(),
+          "isPositive": getPos(),
+          "icon": Icons.science,
+          "color": AppTheme.neonGreen,
+        },
+        {
+          "title": "Clinker Output",
+          "value": (150 + random.nextInt(50)).toString(),
+          "unit": "t/hr",
+          "trend": getTrend(),
+          "isPositive": getPos(),
+          "icon": Icons.precision_manufacturing,
+          "color": AppTheme.neonOrange,
+        },
+      ];
+    } else if (machineName.contains("Motor")) {
+      return [
+        {
+          "title": "Vibration",
+          "value": (0.2 + random.nextDouble() * 2.0).toStringAsFixed(2),
+          "unit": "mm/s",
+          "trend": getTrend(),
+          "isPositive": getPos(),
+          "icon": Icons.vibration,
+          "color": AppTheme.neonCyan,
+        },
+        {
+          "title": "RPM",
+          "value": (1400 + random.nextInt(100)).toString(),
+          "unit": "rpm",
+          "trend": getTrend(),
+          "isPositive": getPos(),
+          "icon": Icons.speed,
+          "color": AppTheme.neonGreen,
+        },
+        {
+          "title": "Current",
+          "value": (45 + random.nextDouble() * 10).toStringAsFixed(1),
+          "unit": "A",
+          "trend": getTrend(),
+          "isPositive": getPos(),
+          "icon": Icons.electric_bolt,
+          "color": AppTheme.neonOrange,
+        },
+        {
+          "title": "Bearing Temp",
+          "value": (60 + random.nextInt(20)).toString(),
+          "unit": "°C",
+          "trend": getTrend(),
+          "isPositive": getPos(),
+          "icon": Icons.thermostat,
+          "color": AppTheme.neonRed,
+        },
+      ];
+    } else {
+      // Default / Generic
+      return [
+        {
+          "title": "Status",
+          "value": "Active",
+          "unit": "",
+          "trend": "-",
+          "isPositive": true,
+          "icon": Icons.info,
+          "color": AppTheme.neonGreen,
+        },
+        {
+          "title": "Efficiency",
+          "value": (80 + random.nextInt(15)).toString(),
+          "unit": "%",
+          "trend": getTrend(),
+          "isPositive": true,
+          "icon": Icons.trending_up,
+          "color": AppTheme.neonCyan,
+        },
+      ];
+    }
+  }
+
   Widget _buildKPIs(bool isWide) {
+    final kpis = _getKPIsForMachine(_selectedMachine);
+
     return LayoutBuilder(
       builder: (context, constraints) {
         double width = constraints.maxWidth;
@@ -207,58 +353,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
           crossAxisSpacing: 16,
           mainAxisSpacing: 16,
           childAspectRatio: ratio,
-          children: [
-            KPICard(
-              title: "Kiln Temperature",
-              value: "1,250",
-              unit: "°C",
-              trend: "↗",
-              isPositiveTrend: false,
-              accentColor: AppTheme.neonOrange,
-              icon: Icons.thermostat,
+          children: kpis.map((kpi) {
+            return KPICard(
+              title: kpi["title"],
+              value: kpi["value"],
+              unit: kpi["unit"],
+              trend: kpi["trend"],
+              isPositiveTrend: kpi["isPositive"],
+              accentColor: kpi["color"],
+              icon: kpi["icon"],
               isWeb: isWide,
-            ),
-            KPICard(
-              title: "Motor Vibration",
-              value: "0.85",
-              unit: "mm/s",
-              trend: "↓",
-              isPositiveTrend: true,
-              accentColor: AppTheme.neonCyan,
-              icon: Icons.vibration,
-              isWeb: isWide,
-            ),
-            KPICard(
-              title: "Airflow Rate",
-              value: "18,500",
-              unit: "m³/s",
-              trend: "↗",
-              isPositiveTrend: true,
-              accentColor: AppTheme.neonCyan,
-              icon: Icons.air,
-              isWeb: isWide,
-            ),
-            KPICard(
-              title: "Power Consumption",
-              value: "4,500",
-              unit: "kW",
-              trend: "↓",
-              isPositiveTrend: true,
-              accentColor: AppTheme.neonOrange,
-              icon: Icons.electric_bolt,
-              isWeb: isWide,
-            ),
-            KPICard(
-              title: "Fuel Usage",
-              value: "320",
-              unit: "L/hr",
-              trend: "↗",
-              isPositiveTrend: false,
-              accentColor: AppTheme.neonRed,
-              icon: Icons.local_gas_station,
-              isWeb: isWide,
-            ),
-          ],
+            );
+          }).toList(),
         );
       },
     );
@@ -402,6 +508,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  List<RadarEntry> _getRadarData(String machineName) {
+    final random = Random(machineName.hashCode);
+    return List.generate(6, (index) {
+      return RadarEntry(value: 60 + random.nextDouble() * 40);
+    });
+  }
+
   Widget _buildRadarChart() {
     return NeonCard(
       child: Column(
@@ -446,14 +559,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     fillColor: AppTheme.neonCyan.withValues(alpha: 0.2),
                     borderColor: AppTheme.neonCyan,
                     borderWidth: 3,
-                    dataEntries: [
-                      const RadarEntry(value: 85),
-                      const RadarEntry(value: 92),
-                      const RadarEntry(value: 78),
-                      const RadarEntry(value: 88),
-                      const RadarEntry(value: 95),
-                      const RadarEntry(value: 82),
-                    ],
+                    dataEntries: _getRadarData(_selectedMachine),
                   ),
                 ],
                 getTitle: (index, angle) {
@@ -478,6 +584,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ],
       ),
     );
+  }
+
+  List<BarChartGroupData> _getBarChartData(String machineName) {
+    final random = Random(machineName.hashCode);
+    return List.generate(6, (index) {
+      double value = 60 + random.nextDouble() * 50;
+      Color color = value > 100 ? AppTheme.neonRed : (value > 80 ? AppTheme.neonCyan : AppTheme.neonOrange);
+      return _buildBarGroup(index, value, color);
+    });
   }
 
   Widget _buildBarChart() {
@@ -556,14 +671,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 ),
                 borderData: FlBorderData(show: false),
-                barGroups: [
-                  _buildBarGroup(0, 95, AppTheme.neonOrange),
-                  _buildBarGroup(1, 88, AppTheme.neonCyan),
-                  _buildBarGroup(2, 102, AppTheme.neonGreen),
-                  _buildBarGroup(3, 78, AppTheme.neonOrange),
-                  _buildBarGroup(4, 110, AppTheme.neonCyan),
-                  _buildBarGroup(5, 92, AppTheme.neonGreen),
-                ],
+                barGroups: _getBarChartData(_selectedMachine),
               ),
             ),
           ),
@@ -594,6 +702,45 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  List<PieChartSectionData> _getPieChartData(String machineName) {
+    final random = Random(machineName.hashCode);
+    double v1 = 20 + random.nextDouble() * 20;
+    double v2 = 20 + random.nextDouble() * 20;
+    double v3 = 20 + random.nextDouble() * 20;
+    double v4 = 100 - v1 - v2 - v3;
+    
+    return [
+      PieChartSectionData(
+        value: v1,
+        title: '${v1.toInt()}%',
+        color: AppTheme.neonOrange,
+        radius: 50,
+        titleStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+      ),
+      PieChartSectionData(
+        value: v2,
+        title: '${v2.toInt()}%',
+        color: AppTheme.neonCyan,
+        radius: 50,
+        titleStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+      ),
+      PieChartSectionData(
+        value: v3,
+        title: '${v3.toInt()}%',
+        color: AppTheme.neonGreen,
+        radius: 50,
+        titleStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+      ),
+      PieChartSectionData(
+        value: v4,
+        title: '${v4.toInt()}%',
+        color: AppTheme.neonRed,
+        radius: 50,
+        titleStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+      ),
+    ];
+  }
+
   Widget _buildPieChart() {
     return NeonCard(
       child: Column(
@@ -621,52 +768,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   PieChartData(
                     sectionsSpace: 2,
                     centerSpaceRadius: 60,
-                    sections: [
-                      PieChartSectionData(
-                        value: 35,
-                        title: '35%',
-                        color: AppTheme.neonOrange,
-                        radius: 50,
-                        titleStyle: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                      PieChartSectionData(
-                        value: 28,
-                        title: '28%',
-                        color: AppTheme.neonCyan,
-                        radius: 50,
-                        titleStyle: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                      PieChartSectionData(
-                        value: 22,
-                        title: '22%',
-                        color: AppTheme.neonGreen,
-                        radius: 50,
-                        titleStyle: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                      PieChartSectionData(
-                        value: 15,
-                        title: '15%',
-                        color: AppTheme.neonRed,
-                        radius: 50,
-                        titleStyle: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
+                    sections: _getPieChartData(_selectedMachine),
                   ),
                 ),
                 Center(
