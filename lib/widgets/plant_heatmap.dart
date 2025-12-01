@@ -76,8 +76,11 @@ class PlantHeatmap extends StatelessWidget {
         _buildMobileItem("Kiln A", "Normal", AppTheme.neonGreen),
         _buildMobileItem("Kiln B", "Normal", AppTheme.neonGreen),
         _buildMobileItem(
-            "Kiln C", "Anomaly: 1350°C High", AppTheme.neonRed,
-            isAnomaly: true),
+          "Kiln C",
+          "Anomaly: 1350°C High",
+          AppTheme.neonRed,
+          isAnomaly: true,
+        ),
         _buildMobileItem("Motor 7", "Drift", AppTheme.neonOrange),
         _buildMobileItem("Motor 8", "Normal", AppTheme.neonGreen),
         _buildMobileItem("Motor 9", "Normal", AppTheme.neonGreen),
@@ -85,8 +88,12 @@ class PlantHeatmap extends StatelessWidget {
     );
   }
 
-  Widget _buildMobileItem(String name, String status, Color color,
-      {bool isAnomaly = false}) {
+  Widget _buildMobileItem(
+    String name,
+    String status,
+    Color color, {
+    bool isAnomaly = false,
+  }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
@@ -148,93 +155,121 @@ class PlantHeatmap extends StatelessWidget {
             top: 50,
             left: 50,
             right: 50,
-            child: Container(
-              height: 2,
-              color: AppTheme.surfaceLight,
-            ),
+            child: Container(height: 2, color: AppTheme.surfaceLight),
           ),
           Positioned(
             top: 150,
             left: 50,
             right: 50,
-            child: Container(
-              height: 2,
-              color: AppTheme.surfaceLight,
-            ),
+            child: Container(height: 2, color: AppTheme.surfaceLight),
           ),
           // Nodes
           Positioned(
-              top: 30, left: 80, child: _buildNode("Kiln A", AppTheme.neonGreen)),
+            top: 30,
+            left: 80,
+            child: _buildNode("Kiln A", AppTheme.neonGreen),
+          ),
           Positioned(
-              top: 30, left: 200, child: _buildNode("Kiln B", AppTheme.neonGreen)),
+            top: 30,
+            left: 200,
+            child: _buildNode("Kiln B", AppTheme.neonGreen),
+          ),
           Positioned(
-              top: 30,
-              left: 320,
-              child: _buildNode("Kiln C", AppTheme.neonRed,
-                  hasAlert: true, alertText: "Anomaly\n1350°C")),
+            top: 30,
+            left: 320,
+            child: _buildNode(
+              "Kiln C",
+              AppTheme.neonRed,
+              hasAlert: true,
+              alertText: "Anomaly\n1350°C",
+            ),
+          ),
           Positioned(
-              top: 130, left: 80, child: _buildNode("Motor 3", AppTheme.neonGreen)),
+            top: 130,
+            left: 80,
+            child: _buildNode("Motor 3", AppTheme.neonGreen),
+          ),
           Positioned(
-              top: 130, left: 200, child: _buildNode("Motor 4", AppTheme.neonGreen)),
+            top: 130,
+            left: 200,
+            child: _buildNode("Motor 4", AppTheme.neonGreen),
+          ),
           Positioned(
-              top: 130, left: 320, child: _buildNode("Motor 5", AppTheme.neonGreen)),
+            top: 130,
+            left: 320,
+            child: _buildNode("Motor 5", AppTheme.neonGreen),
+          ),
           Positioned(
-              top: 130,
-              left: 440,
-              child: _buildNode("Motor 6", AppTheme.neonOrange)),
+            top: 130,
+            left: 440,
+            child: _buildNode("Motor 6", AppTheme.neonOrange),
+          ),
           Positioned(
-              top: 130,
-              left: 560,
-              child: _buildNode("Motor 7", AppTheme.neonRed)),
+            top: 130,
+            left: 560,
+            child: _buildNode("Motor 7", AppTheme.neonRed),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildNode(String label, Color color,
-      {bool hasAlert = false, String? alertText}) {
+  Widget _buildNode(
+    String label,
+    Color color, {
+    bool hasAlert = false,
+    String? alertText,
+  }) {
     return Column(
       children: [
-        if (hasAlert)
-          Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppTheme.surface,
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: color),
-            ),
-            child: Text(
-              alertText ?? "",
-              style: TextStyle(color: color, fontSize: 10),
-              textAlign: TextAlign.center,
-            ),
-          ),
-        Container(
-          width: 24,
-          height: 24,
-          decoration: BoxDecoration(
-            color: AppTheme.surface,
-            shape: BoxShape.circle,
-            border: Border.all(color: color, width: 2),
-            boxShadow: [
-              BoxShadow(
-                color: color.withValues(alpha: 0.5),
-                blurRadius: 8,
-                spreadRadius: 2,
-              ),
-            ],
-          ),
-          child: Center(
-            child: Container(
-              width: 10,
-              height: 10,
+        Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 24,
+              height: 24,
               decoration: BoxDecoration(
-                color: color,
+                color: AppTheme.surface,
                 shape: BoxShape.circle,
+                border: Border.all(color: color, width: 2),
+                boxShadow: [
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.5),
+                    blurRadius: 8,
+                    spreadRadius: 2,
+                  ),
+                ],
+              ),
+              child: Center(
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
+                ),
               ),
             ),
-          ),
+            if (hasAlert)
+              Positioned(
+                bottom: 32,
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surface,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: color),
+                  ),
+                  child: Text(
+                    alertText ?? "",
+                    style: TextStyle(color: color, fontSize: 10),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+          ],
         ),
         const SizedBox(height: 8),
         Text(
