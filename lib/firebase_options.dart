@@ -17,10 +17,7 @@ import 'package:flutter/foundation.dart'
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      throw UnsupportedError(
-        'DefaultFirebaseOptions have not been configured for web - '
-        'you can reconfigure this by running the FlutterFire CLI again.',
-      );
+      return web;
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
@@ -28,15 +25,9 @@ class DefaultFirebaseOptions {
       case TargetPlatform.iOS:
         return ios;
       case TargetPlatform.macOS:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for macos - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return macos;
       case TargetPlatform.windows:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for windows - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return windows;
       case TargetPlatform.linux:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for linux - '
@@ -65,4 +56,32 @@ class DefaultFirebaseOptions {
     storageBucket: 'carbonedge-3df44.firebasestorage.app',
     iosBundleId: 'com.example.carbonedge',
   );
+
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: 'AIzaSyC7ZUp7MweGn-_pmbR6E9IMCBXLFXdz0bg',
+    appId: '1:50292431716:web:3cc27b998cc6eabd54f871',
+    messagingSenderId: '50292431716',
+    projectId: 'carbonedge-3df44',
+    authDomain: 'carbonedge-3df44.firebaseapp.com',
+    storageBucket: 'carbonedge-3df44.firebasestorage.app',
+  );
+
+  static const FirebaseOptions macos = FirebaseOptions(
+    apiKey: 'AIzaSyB-8SBSdiOrLJLrlCs2Ui9Jan5KngFbHiQ',
+    appId: '1:50292431716:ios:6c7b5d7441bd0b0254f871',
+    messagingSenderId: '50292431716',
+    projectId: 'carbonedge-3df44',
+    storageBucket: 'carbonedge-3df44.firebasestorage.app',
+    iosBundleId: 'com.example.carbonedge',
+  );
+
+  static const FirebaseOptions windows = FirebaseOptions(
+    apiKey: 'AIzaSyC7ZUp7MweGn-_pmbR6E9IMCBXLFXdz0bg',
+    appId: '1:50292431716:web:80b77b10f7ef0ccd54f871',
+    messagingSenderId: '50292431716',
+    projectId: 'carbonedge-3df44',
+    authDomain: 'carbonedge-3df44.firebaseapp.com',
+    storageBucket: 'carbonedge-3df44.firebasestorage.app',
+  );
+
 }
