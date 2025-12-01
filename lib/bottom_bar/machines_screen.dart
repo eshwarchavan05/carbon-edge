@@ -1,8 +1,5 @@
 import 'dart:async';
 import 'dart:math';
-
-import 'package:carbonedge/theme/app_theme.dart';
-import 'package:carbonedge/widgets/neon_card.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
@@ -18,8 +15,9 @@ class _MachinesScreenState extends State<MachinesScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   late Timer _timer;
-  final List<FlSpot> _waveSpots1 = [];
-  final List<FlSpot> _waveSpots2 = [];
+
+  // One dataset per tab
+  final List<List<FlSpot>> _dataSets = List.generate(5, (_) => []);
   double _phase = 0.0;
   final Random _random = Random();
 
@@ -27,37 +25,74 @@ class _MachinesScreenState extends State<MachinesScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 5, vsync: this);
-    _generateInitialData();
-    _timer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
-      _updateWaveform();
+    _generateAllInitialData();
+
+    // Update every 100ms for smooth but not overkill animation
+    _timer = Timer.periodic(const Duration(milliseconds: 100), (_) {
+      _updateAllWaveforms();
     });
   }
 
-  void _generateInitialData() {
-    for (double i = 0; i < 40; i += 0.5) {
-      _waveSpots1.add(FlSpot(i, sin(i) + _random.nextDouble() * 0.2));
-      _waveSpots2.add(FlSpot(i, cos(i) * 0.5 + _random.nextDouble() * 0.2));
+  void _generateAllInitialData() {
+    for (int tab = 0; tab < 5; tab++) {
+      _dataSets[tab] = _generateWaveform(tab, 0.0);
     }
   }
 
-  void _updateWaveform() {
+  void _updateAllWaveforms() {
     setState(() {
-      _phase += 0.1;
-      _waveSpots1.clear();
-      _waveSpots2.clear();
-      for (double i = 0; i < 40; i += 0.5) {
-        // More complex waveform simulation
-        double y1 = sin(i + _phase) * 2 +
-            sin((i + _phase) * 2.5) * 0.5 +
-            (_random.nextDouble() - 0.5) * 0.4;
-        double y2 = cos(i + _phase * 1.2) * 1.5 +
-            sin((i + _phase) * 0.8) * 0.8 +
-            (_random.nextDouble() - 0.5) * 0.3;
-
-        _waveSpots1.add(FlSpot(i, y1));
-        _waveSpots2.add(FlSpot(i, y2));
+      _phase += 0.08;
+      for (int tab = 0; tab < 5; tab++) {
+        _dataSets[tab] = _generateWaveform(tab, _phase);
       }
     });
+  }
+
+  List<FlSpot> _generateWaveform(int tabIndex, double phase) {
+    final List<FlSpot> spots = [];
+    final double t = phase;
+
+    for (double x = 0; x < 40; x += 0.5) {
+      double y = 0.0;
+
+      switch (tabIndex) {
+        case 0: // Temperature - slow upward trend + small oscillation
+          y = 180 + 8 * sin(x * 0.3 + t) + 0.02 * x + (_random.nextDouble() - 0.5) * 1.5;
+          break;
+
+        case 1: // Vibration - high frequency noise + occasional spikes
+          y = 1.2 +
+              sin(x * 2.0 + t * 3) * 0.8 +
+              sin(x * 8.0) * 0.3 +
+              (x ~/ 8 % 5 == 0 ? _random.nextDouble() * 3 : 0) +
+              (_random.nextDouble() - 0.5) * 0.4;
+          break;
+
+        case 2: // Pressure - stable with periodic pulses
+          y = 10.5 +
+              sin(x * 0.8 + t) * 0.8 +
+              (sin(x * 0.2) > 0.7 ? 2.0 : 0.0) +
+              (_random.nextDouble() - 0.5) * 0.2;
+          break;
+
+        case 3: // Airflow - mostly flat with occasional drops
+          y = 4200 +
+              sin(x * 0.4 + t * 0.7) * 120 +
+              (x ~/ 12 % 7 == 0 ? -600 + _random.nextDouble() * 200 : 0) +
+              (_random.nextDouble() - 0.5) * 50;
+          break;
+
+        case 4: // Power Load - step-like behavior with ripple
+          double base = 280 + 40 * sin(x * 0.15);
+          y = base +
+              sin(x * 3.0 + t * 5) * 8 +
+              (_random.nextDouble() - 0.5) * 10;
+          break;
+      }
+
+      spots.add(FlSpot(x, y));
+    }
+    return spots;
   }
 
   @override
@@ -71,7 +106,7 @@ class _MachinesScreenState extends State<MachinesScreen>
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        bool isWide = constraints.maxWidth > 1200;
+        final bool isWide = constraints.maxWidth > 1200;
 
         if (isWide) {
           return Padding(
@@ -79,20 +114,11 @@ class _MachinesScreenState extends State<MachinesScreen>
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(
-                  width: 300,
-                  child: _buildLeftPanel(),
-                ),
+                SizedBox(width: 300, child: _buildLeftPanel()),
                 const SizedBox(width: 24),
-                Expanded(
-                  flex: 3,
-                  child: _buildCenterPanel(),
-                ),
+                Expanded(flex: 3, child: _buildCenterPanel()),
                 const SizedBox(width: 24),
-                SizedBox(
-                  width: 300,
-                  child: _buildRightPanel(),
-                ),
+                SizedBox(width: 300, child: _buildRightPanel()),
               ],
             ),
           );
@@ -117,48 +143,27 @@ class _MachinesScreenState extends State<MachinesScreen>
   Widget _buildLeftPanel() {
     return Column(
       children: [
-        NeonCard(
-          child: Column(
-            children: [
-              const Text(
-                "Machine Health",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              children: [
+                const Text("Machine Health",
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 20),
+                CircularPercentIndicator(
+                  radius: 70.0,
+                  lineWidth: 10.0,
+                  percent: 0.75,
+                  center: const Text("75%",
+                      style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
+                  progressColor: Colors.orange,
+                  backgroundColor: Colors.orange.withOpacity(0.2),
                 ),
-              ),
-              const SizedBox(height: 24),
-              CircularPercentIndicator(
-                radius: 80.0,
-                lineWidth: 12.0,
-                percent: 0.75,
-                center: const Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      "75%",
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 32.0,
-                        color: AppTheme.neonOrange,
-                      ),
-                    ),
-                    Text(
-                      "Drift Detected",
-                      style: TextStyle(
-                        fontSize: 12.0,
-                        color: AppTheme.neonOrange,
-                      ),
-                    ),
-                  ],
-                ),
-                circularStrokeCap: CircularStrokeCap.round,
-                backgroundColor: AppTheme.surfaceLight,
-                progressColor: AppTheme.neonOrange,
-                animation: true,
-              ),
-            ],
+                const SizedBox(height: 8),
+                const Text("Drift Detected", style: TextStyle(color: Colors.orange)),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 16),
@@ -166,269 +171,187 @@ class _MachinesScreenState extends State<MachinesScreen>
         const SizedBox(height: 8),
         _buildMetricCard("Vibration", "2.69", "Peak: 3.1", Icons.vibration),
         const SizedBox(height: 8),
-        _buildMetricCard("Energy", "2.91", "kWh", Icons.bolt),
+        _buildMetricCard("Energy", "2.91 kWh", "", Icons.bolt),
       ],
     );
   }
 
-  Widget _buildMetricCard(
-      String title, String value, String subValue, IconData icon) {
-    return NeonCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: [
-          Icon(icon, color: AppTheme.textSecondary),
-          const SizedBox(width: 16),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: const TextStyle(color: AppTheme.textSecondary)),
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-            ],
-          ),
-          const Spacer(),
-          Text(subValue, style: const TextStyle(color: AppTheme.textSecondary)),
-        ],
+  Widget _buildMetricCard(String title, String value, String subValue, IconData icon) {
+    return Card(
+      child: ListTile(
+        leading: Icon(icon, color: Colors.grey[700]),
+        title: Text(title),
+        subtitle: Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        trailing: subValue.isEmpty ? null : Text(subValue, style: TextStyle(color: Colors.grey[600])),
       ),
     );
   }
 
   Widget _buildCenterPanel() {
-    return NeonCard(
-      borderColor: AppTheme.neonOrange,
-      glow: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Expanded(
-                child: Text(
-                  "Machine Overview – Kiln A",
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.textPrimary,
+    final int currentTab = _tabController.index;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text("Machine Overview – Kiln A",
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                IconButton(icon: const Icon(Icons.settings), onPressed: () {}),
+              ],
+            ),
+            const SizedBox(height: 20),
+            TabBar(
+              controller: _tabController,
+              tabs: const [
+                Tab(text: "Temperature"),
+                Tab(text: "Vibration"),
+                Tab(text: "Pressure"),
+                Tab(text: "Airflow"),
+                Tab(text: "Power Load"),
+              ],
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              height: 300,
+              child: LineChart(
+                LineChartData(
+                  gridData: const FlGridData(show: true),
+                  titlesData: FlTitlesData(
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 50,
+                        getTitlesWidget: (value, meta) {
+                          return Text(
+                            value.toInt().toString(),
+                            style: const TextStyle(fontSize: 10),
+                          );
+                        },
+                      ),
+                    ),
+                    bottomTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
                   ),
-                  overflow: TextOverflow.ellipsis,
+                  borderData: FlBorderData(show: true),
+                  lineBarsData: [
+                    LineChartBarData(
+                      spots: _dataSets[currentTab],
+                      isCurved: true,
+                      color: Colors.blue,
+                      barWidth: 2,
+                      dotData: const FlDotData(show: false),
+                      belowBarData: BarAreaData(
+                        show: true,
+                        color: Colors.blue.withOpacity(0.1),
+                      ),
+                    ),
+                  ],
+                  minY: _getMinY(currentTab),
+                  maxY: _getMaxY(currentTab),
                 ),
               ),
-              Icon(Icons.settings, color: AppTheme.textSecondary),
-            ],
-          ),
-          const SizedBox(height: 24),
-          TabBar(
-            controller: _tabController,
-            isScrollable: true,
-            indicatorColor: AppTheme.neonOrange,
-            labelColor: AppTheme.neonOrange,
-            unselectedLabelColor: AppTheme.textSecondary,
-            tabs: const [
-              Tab(text: "Temperature"),
-              Tab(text: "Vibration"),
-              Tab(text: "Pressure"),
-              Tab(text: "Airflow"),
-              Tab(text: "Power Load"),
-            ],
-          ),
-          const SizedBox(height: 24),
-          SizedBox(
-            height: 300,
-            child: LineChart(
-              LineChartData(
-                gridData: FlGridData(
-                  show: true,
-                  drawVerticalLine: true,
-                  getDrawingHorizontalLine: (value) => FlLine(
-                    color: AppTheme.surfaceLight.withValues(alpha: 0.3),
-                    strokeWidth: 1,
-                  ),
-                  getDrawingVerticalLine: (value) => FlLine(
-                    color: AppTheme.surfaceLight.withValues(alpha: 0.3),
-                    strokeWidth: 1,
-                  ),
-                ),
-                titlesData: FlTitlesData(
-                  show: true,
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 40,
-                      getTitlesWidget: (value, meta) {
-                        return Text(
-                          value.toStringAsFixed(1),
-                          style: const TextStyle(
-                            color: AppTheme.textSecondary,
-                            fontSize: 10,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  bottomTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                ),
-                borderData: FlBorderData(show: false),
-                lineBarsData: [
-                  LineChartBarData(
-                    spots: _waveSpots1,
-                    isCurved: true,
-                    color: AppTheme.neonCyan,
-                    barWidth: 2,
-                    isStrokeCapRound: true,
-                    dotData: const FlDotData(show: false),
-                    belowBarData: BarAreaData(
-                      show: true,
-                      color: AppTheme.neonCyan.withValues(alpha: 0.1),
-                    ),
-                  ),
-                  LineChartBarData(
-                    spots: _waveSpots2,
-                    isCurved: true,
-                    color: AppTheme.neonOrange,
-                    barWidth: 2,
-                    isStrokeCapRound: true,
-                    dotData: const FlDotData(show: false),
-                    belowBarData: BarAreaData(
-                      show: true,
-                      color: AppTheme.neonOrange.withValues(alpha: 0.1),
-                    ),
-                  ),
-                ],
-                minY: -4,
-                maxY: 4,
-              ),
             ),
-          ),
-          const SizedBox(height: 24),
-          const Text(
-            "Event Log",
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 16),
-          _buildEventLogItem("08:21", "Temperature drift exceeded baseline"),
-          _buildEventLogItem("08:23", "AI detected imbalance on Fan 3"),
-        ],
+            const SizedBox(height: 24),
+            const Text("Event Log", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const Divider(),
+            _buildEventLogItem("08:21", "Temperature drift exceeded baseline"),
+            _buildEventLogItem("08:23", "AI detected imbalance on Fan 3"),
+          ],
+        ),
       ),
     );
   }
 
+  double _getMinY(int tab) {
+    switch (tab) {
+      case 0: return 170;   // Temperature
+      case 1: return 0;     // Vibration
+      case 2: return 8;      // Pressure
+      case 3: return 3500;   // Airflow
+      case 4: return 200;    // Power Load
+      default: return 0;
+    }
+  }
+
+  double _getMaxY(int tab) {
+    switch (tab) {
+      case 0: return 200;   // Temperature
+      case 1: return 6;     // Vibration
+      case 2: return 14;    // Pressure
+      case 3: return 4800;  // Airflow
+      case 4: return 400;   // Power Load
+      default: return 100;
+    }
+  }
+
   Widget _buildEventLogItem(String time, String event) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(time,
-              style: const TextStyle(
-                  color: AppTheme.neonCyan, fontWeight: FontWeight.bold)),
-          const SizedBox(width: 16),
-          Expanded(child: Text(event, style: const TextStyle(color: AppTheme.textPrimary))),
-        ],
-      ),
+    return ListTile(
+      dense: true,
+      title: Text(event),
+      leading: Text(time, style: const TextStyle(fontWeight: FontWeight.bold)),
     );
   }
 
   Widget _buildRightPanel() {
     return Column(
       children: [
-        NeonCard(
-          borderColor: AppTheme.neonRed,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                "AI Insights & Anomalies",
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text("AI Insights & Anomalies",
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 12),
+                const ListTile(
+                  dense: true,
+                  leading: Icon(Icons.warning, color: Colors.red),
+                  title: Text("6°C upward temperature drift detected"),
                 ),
-              ),
-              const SizedBox(height: 16),
-              _buildInsightItem(
-                  "6°C upward temperature drift detected", AppTheme.neonRed),
-              const SizedBox(height: 8),
-              _buildInsightItem(
-                  "Cause: Secondary fan imbalance", AppTheme.neonOrange),
-              const SizedBox(height: 8),
-              _buildInsightItem(
-                  "Pattern repeating every 45 mins", AppTheme.neonOrange),
-            ],
+                const ListTile(
+                  dense: true,
+                  leading: Icon(Icons.info, color: Colors.orange),
+                  title: Text("Cause: Secondary fan imbalance"),
+                ),
+                const ListTile(
+                  dense: true,
+                  leading: Icon(Icons.info, color: Colors.orange),
+                  title: Text("Pattern repeating every 45 mins"),
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 16),
-        NeonCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                "Recommendations Shortcut",
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary,
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text("Recommendations",
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 12),
+                ListTile(
+                  leading: const Icon(Icons.arrow_downward),
+                  title: const Text("Lower fuel feed slightly"),
+                  onTap: () {},
                 ),
-              ),
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: () {},
-                icon: const Icon(Icons.arrow_back, size: 16),
-                label: const Expanded(child: Text("Lower fuel feed slightly", overflow: TextOverflow.ellipsis)),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppTheme.textPrimary,
-                  alignment: Alignment.centerLeft,
+                ListTile(
+                  leading: const Icon(Icons.build),
+                  title: const Text("Inspect secondary fan bearings"),
+                  onTap: () {},
                 ),
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: () {},
-                icon: const Icon(Icons.arrow_forward, size: 16),
-                label: const Expanded(child: Text("Inspect secondary fan bearings", overflow: TextOverflow.ellipsis)),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppTheme.textPrimary,
-                  alignment: Alignment.centerLeft,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildInsightItem(String text, Color color) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(color: AppTheme.textPrimary, fontSize: 12),
-      ),
     );
   }
 }
