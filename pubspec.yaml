@@ -10,7 +10,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-
+  web_socket_channel: ^2.4.0
+  google_generative_ai: ^0.2.0
   # UI & Charts
   cupertino_icons: ^1.0.8
   google_fonts: ^6.3.2
