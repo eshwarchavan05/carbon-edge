@@ -4,8 +4,13 @@ import 'package:flutter/material.dart';
 
 class PlantHeatmap extends StatelessWidget {
   final bool isMobile;
+  final String selectedMachine;
 
-  const PlantHeatmap({super.key, this.isMobile = false});
+  const PlantHeatmap({
+    super.key,
+    this.isMobile = false,
+    this.selectedMachine = "Kiln A",
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -146,6 +151,18 @@ class PlantHeatmap extends StatelessWidget {
   }
 
   Widget _buildDesktopView() {
+    // Simple deterministic random based on selected machine to vary the state of other nodes
+    final random = selectedMachine.hashCode;
+    bool isAnomaly(int index) => (random + index) % 5 == 0;
+    bool isDrift(int index) => (random + index) % 3 == 0;
+
+    Color getStatusColor(int index, String name) {
+      if (name == selectedMachine) return AppTheme.neonCyan; // Highlight selected
+      if (isAnomaly(index)) return AppTheme.neonRed;
+      if (isDrift(index)) return AppTheme.neonOrange;
+      return AppTheme.neonGreen;
+    }
+
     return SizedBox(
       height: 200,
       child: Stack(
@@ -167,47 +184,48 @@ class PlantHeatmap extends StatelessWidget {
           Positioned(
             top: 30,
             left: 80,
-            child: _buildNode("Kiln A", AppTheme.neonGreen),
+            child: _buildNode("Kiln A", getStatusColor(1, "Kiln A"), isSelected: selectedMachine == "Kiln A"),
           ),
           Positioned(
             top: 30,
             left: 200,
-            child: _buildNode("Kiln B", AppTheme.neonGreen),
+            child: _buildNode("Kiln B", getStatusColor(2, "Kiln B"), isSelected: selectedMachine == "Kiln B"),
           ),
           Positioned(
             top: 30,
             left: 320,
             child: _buildNode(
               "Kiln C",
-              AppTheme.neonRed,
-              hasAlert: true,
+              getStatusColor(3, "Kiln C"),
+              hasAlert: isAnomaly(3),
               alertText: "Anomaly\n1350°C",
+              isSelected: selectedMachine == "Kiln C",
             ),
           ),
           Positioned(
             top: 130,
             left: 80,
-            child: _buildNode("Motor 3", AppTheme.neonGreen),
+            child: _buildNode("Motor 3", getStatusColor(4, "Motor 3")),
           ),
           Positioned(
             top: 130,
             left: 200,
-            child: _buildNode("Motor 4", AppTheme.neonGreen),
+            child: _buildNode("Motor 4", getStatusColor(5, "Motor 4")),
           ),
           Positioned(
             top: 130,
             left: 320,
-            child: _buildNode("Motor 5", AppTheme.neonGreen),
+            child: _buildNode("Motor 5", getStatusColor(6, "Motor 5")),
           ),
           Positioned(
             top: 130,
             left: 440,
-            child: _buildNode("Motor 6", AppTheme.neonOrange),
+            child: _buildNode("Motor 6", getStatusColor(7, "Motor 6")),
           ),
           Positioned(
             top: 130,
             left: 560,
-            child: _buildNode("Motor 7", AppTheme.neonRed),
+            child: _buildNode("Motor 7", getStatusColor(8, "Motor 7")),
           ),
         ],
       ),
@@ -219,6 +237,7 @@ class PlantHeatmap extends StatelessWidget {
     Color color, {
     bool hasAlert = false,
     String? alertText,
+    bool isSelected = false,
   }) {
     return Column(
       children: [
@@ -232,12 +251,15 @@ class PlantHeatmap extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppTheme.surface,
                 shape: BoxShape.circle,
-                border: Border.all(color: color, width: 2),
+                border: Border.all(
+                  color: isSelected ? AppTheme.neonCyan : color,
+                  width: isSelected ? 3 : 2,
+                ),
                 boxShadow: [
                   BoxShadow(
-                    color: color.withValues(alpha: 0.5),
-                    blurRadius: 8,
-                    spreadRadius: 2,
+                    color: (isSelected ? AppTheme.neonCyan : color).withValues(alpha: 0.5),
+                    blurRadius: isSelected ? 12 : 8,
+                    spreadRadius: isSelected ? 4 : 2,
                   ),
                 ],
               ),
