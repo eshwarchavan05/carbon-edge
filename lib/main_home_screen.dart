@@ -69,7 +69,10 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
-      body: _screens[_selectedIndex],
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: _screens,
+      ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: AppTheme.surface,
