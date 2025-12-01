@@ -12,7 +12,7 @@ class MainHomeScreen extends StatefulWidget {
   const MainHomeScreen({super.key});
 
   @override
-  _MainHomeScreenState createState() => _MainHomeScreenState();
+  State<MainHomeScreen> createState() => _MainHomeScreenState();
 }
 
 class _MainHomeScreenState extends State<MainHomeScreen> {
@@ -90,10 +90,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
               icon: Icon(Icons.dashboard),
               label: 'Dashboard',
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.link),
-              label: 'Connect',
-            ),
+            BottomNavigationBarItem(icon: Icon(Icons.link), label: 'Connect'),
             BottomNavigationBarItem(
               icon: Icon(Icons.memory),
               label: 'Machines',
@@ -102,10 +99,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
               icon: Icon(Icons.notifications),
               label: 'Alerts',
             ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.lightbulb),
-              label: 'AI',
-            ),
+            BottomNavigationBarItem(icon: Icon(Icons.lightbulb), label: 'AI'),
             BottomNavigationBarItem(
               icon: Icon(Icons.bar_chart),
               label: 'Reports',

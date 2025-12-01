@@ -10,7 +10,7 @@ class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  _LoginScreenState createState() => _LoginScreenState();
+  State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
@@ -52,12 +52,15 @@ class _LoginScreenState extends State<LoginScreen> {
             message = 'Error: ${e.message}';
         }
         if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(
-            content: Text(message, style: const TextStyle(color: Colors.white)),
-            backgroundColor: AppTheme.neonRed,
-          ));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                message,
+                style: const TextStyle(color: Colors.white),
+              ),
+              backgroundColor: AppTheme.neonRed,
+            ),
+          );
         }
       } finally {
         if (mounted) {
@@ -218,8 +221,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                       child: CircularProgressIndicator(
                                         valueColor:
                                             AlwaysStoppedAnimation<Color>(
-                                          AppTheme.neonCyan,
-                                        ),
+                                              AppTheme.neonCyan,
+                                            ),
                                       ),
                                     )
                                   : ElevatedButton(
@@ -232,8 +235,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                           50,
                                         ),
                                         shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(8),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
                                         ),
                                         elevation: 0,
                                       ),
@@ -310,7 +314,9 @@ class _LoginScreenState extends State<LoginScreen> {
       decoration: InputDecoration(
         prefixIcon: Icon(icon, color: AppTheme.neonCyan),
         hintText: hintText,
-        hintStyle: TextStyle(color: AppTheme.textSecondary.withValues(alpha: 0.5)),
+        hintStyle: TextStyle(
+          color: AppTheme.textSecondary.withValues(alpha: 0.5),
+        ),
         filled: true,
         fillColor: AppTheme.surface,
         border: OutlineInputBorder(
