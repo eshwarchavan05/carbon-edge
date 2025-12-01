@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:carbonedge/data/machine_data.dart';
 import 'package:carbonedge/theme/app_theme.dart';
 import 'package:carbonedge/widgets/dashboard_right_panel.dart';
 import 'package:carbonedge/widgets/kpi_card.dart';
@@ -201,11 +202,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Icons.keyboard_arrow_down,
               color: AppTheme.textSecondary,
             ),
-            items: [
-              "Kiln A",
-              "Kiln B",
-              "Kiln C",
-            ].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+            items: MachineData.machines.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
             onChanged: (val) {
               setState(() {
                 _selectedMachine = val!;

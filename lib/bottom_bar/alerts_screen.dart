@@ -1,3 +1,4 @@
+import 'package:carbonedge/data/machine_data.dart';
 import 'package:carbonedge/theme/app_theme.dart';
 import 'package:carbonedge/widgets/neon_card.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -17,7 +18,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
     {
       "title": "Temperature Drift Detected",
       "description": "Upward drift of +6°C over last 14 minutes.",
-      "machine": "Kiln A",
+      "machine": MachineData.machines[0],
       "time": "08:22:45",
       "severity": "Critical",
       "rootCause": "Secondary fan imbalance",

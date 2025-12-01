@@ -1,3 +1,4 @@
+import 'package:carbonedge/data/machine_data.dart';
 import 'package:carbonedge/theme/app_theme.dart';
 import 'package:carbonedge/widgets/neon_card.dart';
 import 'package:flutter/material.dart';
@@ -9,7 +10,7 @@ class PlantHeatmap extends StatelessWidget {
   const PlantHeatmap({
     super.key,
     this.isMobile = false,
-    this.selectedMachine = "Kiln A",
+    this.selectedMachine = MachineData.defaultMachine,
   });
 
   @override

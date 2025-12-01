@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:carbonedge/data/machine_data.dart';
 import 'package:carbonedge/theme/app_theme.dart';
 import 'package:carbonedge/widgets/neon_card.dart';
 import 'package:flutter/material.dart';
@@ -652,12 +653,12 @@ class _ConnectScadaScreenState extends State<ConnectScadaScreen>
                   // Top Left
                   Align(
                     alignment: const Alignment(-0.65, -0.65),
-                    child: _buildMachineNode("Kiln A", "145°C", "0.59g", 0),
+                    child: _buildMachineNode(MachineData.machines[0], "145°C", "0.59g", 0),
                   ),
                   // Top Right
                   Align(
                     alignment: const Alignment(0.65, -0.65),
-                    child: _buildMachineNode("Kiln B", "142°C", "0.45g", 1),
+                    child: _buildMachineNode(MachineData.machines[1], "142°C", "0.45g", 1),
                   ),
                   // Bottom Left
                   Align(

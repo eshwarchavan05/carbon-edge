@@ -1,3 +1,4 @@
+import 'package:carbonedge/data/machine_data.dart';
 import 'package:carbonedge/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
@@ -11,16 +12,15 @@ class PlantExplorer extends StatefulWidget {
 }
 
 class _PlantExplorerState extends State<PlantExplorer> {
-  String _selectedItem = "Kiln A";
+  String _selectedItem = MachineData.defaultMachine;
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = "";
 
   final Map<String, List<Map<String, dynamic>>> _allData = {
-    "Kilns": [
-      {"title": "Kiln A", "color": AppTheme.neonGreen},
-      {"title": "Kiln B", "color": AppTheme.neonOrange},
-      {"title": "Kiln C", "color": AppTheme.neonRed},
-    ],
+    "Kilns": MachineData.machines
+        .where((m) => m.contains("Kiln"))
+        .map((m) => {"title": m, "color": AppTheme.neonGreen})
+        .toList(),
     "Furnaces": [
       {"title": "Furnace Line 1", "color": AppTheme.neonGreen},
       {"title": "Furnace Line 2", "color": AppTheme.neonGreen},

@@ -1,3 +1,4 @@
+import 'package:carbonedge/data/machine_data.dart';
 import 'package:carbonedge/theme/app_theme.dart';
 import 'package:carbonedge/widgets/neon_card.dart';
 import 'package:flutter/material.dart';
@@ -22,7 +23,7 @@ class _AIRecommendationsScreenState extends State<AIRecommendationsScreen> {
       "fuelSavings": "3.4%",
       "moneySaved": "₹1.2L",
       "co2Reduced": "14 tons",
-      "machine": "Kiln A",
+      "machine": MachineData.machines[0],
       "time": "08:29:10",
       "reasoning": [
         "Temperature drift: +6°C trending upward",
@@ -38,7 +39,7 @@ class _AIRecommendationsScreenState extends State<AIRecommendationsScreen> {
       "fuelSavings": "2.1%",
       "moneySaved": "₹1.2L",
       "co2Reduced": "0.99L",
-      "machine": "Kiln B",
+      "machine": MachineData.machines[1],
       "time": "08:20:10",
       "reasoning": [
         "Preheat duration exceeds optimal by 15%",
