@@ -285,7 +285,7 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
               // Header Row: Plant Info (Left) | Buffer (Right)
               _buildHeader(prediction),
               const SizedBox(height: 24),
-              // Row 1: AI Diagnostics (Left) | Sensor Impact (Right)
+              // Row 1: AI Diagnostics (Left) | System Health (Right)
               Expanded(
                 flex: 1,
                 child: Row(
@@ -300,13 +300,13 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
                     const SizedBox(width: 24),
                     Expanded(
                       flex: 1,
-                      child: _buildSensorImpactPanel(prediction),
+                      child: _buildSystemHealthPanel(prediction),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 24),
-              // Row 2: Anomaly Trend (Left) | System Health (Right) - Equal Height
+              // Row 2: Anomaly Trend (Left) | Sensor Impact (Right) - Equal Height
               Expanded(
                 flex: 1,
                 child: Row(
@@ -316,7 +316,7 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
                     const SizedBox(width: 24),
                     Expanded(
                       flex: 1,
-                      child: _buildSystemHealthPanel(prediction),
+                      child: _buildSensorImpactPanel(prediction),
                     ),
                   ],
                 ),
