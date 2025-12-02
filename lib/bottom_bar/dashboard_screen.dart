@@ -452,7 +452,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         double width = constraints.maxWidth;
-        int count = width > 800 ? 5 : 2;
+        int count = width > 800 ? 4 : 2;
         double ratio = width > 800 ? 1.2 : 1.5;
 
         return GridView.count(
