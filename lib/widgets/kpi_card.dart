@@ -10,6 +10,7 @@ class KPICard extends StatelessWidget {
   final bool isPositiveTrend;
   final IconData icon;
   final Color accentColor;
+  final bool isWeb;
 
   const KPICard({
     super.key,
@@ -20,6 +21,7 @@ class KPICard extends StatelessWidget {
     required this.isPositiveTrend,
     required this.icon,
     required this.accentColor,
+    this.isWeb = false,
   });
 
   @override
@@ -32,14 +34,14 @@ class KPICard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, color: accentColor, size: 20),
+              Icon(icon, color: accentColor, size: isWeb ? 24 : 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppTheme.textSecondary,
-                    fontSize: 12,
+                    fontSize: isWeb ? 14 : 12,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -54,8 +56,8 @@ class KPICard extends StatelessWidget {
               Flexible(
                 child: Text(
                   value,
-                  style: const TextStyle(
-                    fontSize: 24,
+                  style: TextStyle(
+                    fontSize: isWeb ? 28 : 24,
                     fontWeight: FontWeight.bold,
                     color: AppTheme.textPrimary,
                   ),
@@ -65,8 +67,8 @@ class KPICard extends StatelessWidget {
               const SizedBox(width: 4),
               Text(
                 unit,
-                style: const TextStyle(
-                  fontSize: 14,
+                style: TextStyle(
+                  fontSize: isWeb ? 16 : 14,
                   color: AppTheme.textSecondary,
                 ),
               ),
@@ -85,8 +87,10 @@ class KPICard extends StatelessWidget {
                 child: Text(
                   trend,
                   style: TextStyle(
-                    color: isPositiveTrend ? AppTheme.neonGreen : AppTheme.neonRed,
-                    fontSize: 12,
+                    color: isPositiveTrend
+                        ? AppTheme.neonGreen
+                        : AppTheme.neonRed,
+                    fontSize: isWeb ? 14 : 12,
                     fontWeight: FontWeight.w500,
                   ),
                   overflow: TextOverflow.ellipsis,

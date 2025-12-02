@@ -1,5 +1,9 @@
-import 'dart:convert';
 import 'dart:async';
+import 'dart:convert';
+
+import 'package:carbonedge/data/machine_data.dart';
+import 'package:carbonedge/theme/app_theme.dart';
+import 'package:carbonedge/widgets/neon_card.dart';
 import 'package:flutter/material.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';

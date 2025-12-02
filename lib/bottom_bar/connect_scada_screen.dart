@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:carbonedge/data/machine_data.dart';
 import 'package:carbonedge/theme/app_theme.dart';
 import 'package:carbonedge/widgets/neon_card.dart';
 import 'package:flutter/material.dart';
@@ -177,25 +178,78 @@ class _ConnectScadaScreenState extends State<ConnectScadaScreen>
         children: [
           _buildStickyHeader(),
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildProtocolSelection(),
-                  const SizedBox(height: 24),
-                  _buildConnectionForm(),
-                  if (_isConnecting || _isConnected) ...[
-                    const SizedBox(height: 24),
-                    _buildConnectionTerminal(),
-                  ],
-                  const SizedBox(height: 24),
-                  _buildStatusCard(),
-                  const SizedBox(height: 24),
-                  _buildDigitalTwinMap(),
-                  const SizedBox(height: 80),
-                ],
-              ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                bool isWide = constraints.maxWidth > 900;
+                if (isWide) {
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Left Column: Controls
+                        Expanded(
+                          flex: 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildTechCard(_buildProtocolSelection()),
+                              const SizedBox(height: 24),
+                              _buildConnectionForm(),
+                              const SizedBox(height: 24),
+                              _buildNetworkDiagnostics(),
+                              const SizedBox(height: 24),
+                              _buildSavedGateways(),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 24),
+                        // Right Column: Visualization & Status
+                        Expanded(
+                          flex: 3,
+                          child: Column(
+                            children: [
+                              _buildStatusCard(),
+                              if (_isConnecting || _isConnected) ...[
+                                const SizedBox(height: 24),
+                                _buildConnectionTerminal(),
+                              ],
+                              const SizedBox(height: 24),
+                              _buildDigitalTwinMap(),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                } else {
+                  // Mobile / Narrow Layout
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildTechCard(_buildProtocolSelection()),
+                        const SizedBox(height: 24),
+                        _buildConnectionForm(),
+                        const SizedBox(height: 24),
+                        _buildNetworkDiagnostics(),
+                        const SizedBox(height: 24),
+                        _buildSavedGateways(),
+                        if (_isConnecting || _isConnected) ...[
+                          const SizedBox(height: 24),
+                          _buildConnectionTerminal(),
+                        ],
+                        const SizedBox(height: 24),
+                        _buildStatusCard(),
+                        const SizedBox(height: 24),
+                        _buildDigitalTwinMap(),
+                        const SizedBox(height: 80),
+                      ],
+                    ),
+                  );
+                }
+              },
             ),
           ),
         ],
@@ -231,6 +285,18 @@ class _ConnectScadaScreenState extends State<ConnectScadaScreen>
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildTechCard(Widget child) {
+    return CustomPaint(
+      painter: TechCornerPainter(
+        color: AppTheme.neonAqua.withValues(alpha: 0.5),
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        child: child,
       ),
     );
   }
@@ -587,12 +653,12 @@ class _ConnectScadaScreenState extends State<ConnectScadaScreen>
                   // Top Left
                   Align(
                     alignment: const Alignment(-0.65, -0.65),
-                    child: _buildMachineNode("Kiln A", "145°C", "0.59g", 0),
+                    child: _buildMachineNode(MachineData.machines[0], "145°C", "0.59g", 0),
                   ),
                   // Top Right
                   Align(
                     alignment: const Alignment(0.65, -0.65),
-                    child: _buildMachineNode("Kiln B", "142°C", "0.45g", 1),
+                    child: _buildMachineNode(MachineData.machines[1], "142°C", "0.45g", 1),
                   ),
                   // Bottom Left
                   Align(
@@ -939,6 +1005,143 @@ class _ConnectScadaScreenState extends State<ConnectScadaScreen>
     );
   }
 
+  Widget _buildNetworkDiagnostics() {
+    return _buildTechCard(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "Network Diagnostics",
+            style: GoogleFonts.orbitron(
+              color: AppTheme.neonAqua,
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _buildDiagItem("Ping", "${24 + Random().nextInt(10)}ms", Icons.network_check),
+              _buildDiagItem("Signal", "-42dBm", Icons.wifi),
+              _buildDiagItem("Security", "TLS 1.2", Icons.security),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Animated Bar
+          Container(
+            height: 4,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: AppTheme.surfaceLight,
+              borderRadius: BorderRadius.circular(2),
+            ),
+            child: FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: 0.85,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppTheme.neonGreen,
+                  borderRadius: BorderRadius.circular(2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.neonGreen.withValues(alpha: 0.5),
+                      blurRadius: 6,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDiagItem(String label, String value, IconData icon) {
+    return Column(
+      children: [
+        Icon(icon, color: AppTheme.textSecondary, size: 16),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: GoogleFonts.firaCode(
+            color: AppTheme.neonAqua,
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        Text(
+          label,
+          style: GoogleFonts.inter(
+            color: AppTheme.textSecondary,
+            fontSize: 10,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSavedGateways() {
+    final gateways = [
+      {"name": "Kiln Main PLC", "ip": "192.168.100.21"},
+      {"name": "Packaging Unit B", "ip": "192.168.100.45"},
+      {"name": "Cooling Tower", "ip": "192.168.100.88"},
+    ];
+
+    return _buildTechCard(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "Saved Gateways",
+            style: GoogleFonts.orbitron(
+              color: AppTheme.neonAqua,
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 16),
+          ...gateways.map((g) => Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppTheme.surfaceLight.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: AppTheme.surfaceLight),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      g["name"]!,
+                      style: GoogleFonts.inter(
+                        color: AppTheme.textPrimary,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
+                    Text(
+                      g["ip"]!,
+                      style: GoogleFonts.firaCode(
+                        color: AppTheme.textSecondary,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ],
+                ),
+                const Icon(Icons.arrow_forward_ios, color: AppTheme.neonAqua, size: 14),
+              ],
+            ),
+          )),
+        ],
+      ),
+    );
+  }
+
   Widget _buildInfoChip(String label, String value) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -970,4 +1173,95 @@ class _ConnectScadaScreenState extends State<ConnectScadaScreen>
       ),
     );
   }
+}
+
+class GridBackgroundPainter extends CustomPainter {
+  final Animation<double> animation;
+  final Color color;
+
+  GridBackgroundPainter({required this.animation, required this.color})
+      : super(repaint: animation);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+
+    final double spacing = 40;
+    final double offset = animation.value * spacing;
+
+    // Vertical Lines
+    for (double x = 0; x < size.width; x += spacing) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    }
+
+    // Horizontal Lines (Moving)
+    for (double y = offset - spacing; y < size.height; y += spacing) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+    
+    // Random "Data" blips
+    final random = Random(42); // Fixed seed for consistent pattern
+    final blipPaint = Paint()
+      ..color = color.withOpacity(0.3)
+      ..style = PaintingStyle.fill;
+      
+    for(int i=0; i<20; i++) {
+       double x = (random.nextInt(size.width ~/ spacing) * spacing).toDouble();
+       double y = ((random.nextInt(size.height ~/ spacing) * spacing) + offset).toDouble() % size.height;
+       canvas.drawRect(Rect.fromLTWH(x + 2, y + 2, spacing - 4, spacing - 4), blipPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant GridBackgroundPainter oldDelegate) => true;
+}
+
+class TechCornerPainter extends CustomPainter {
+  final Color color;
+  final double length;
+  final double thickness;
+
+  TechCornerPainter({
+    required this.color,
+    this.length = 20,
+    this.thickness = 2,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = thickness
+      ..style = PaintingStyle.stroke;
+
+    final path = Path();
+
+    // Top Left
+    path.moveTo(0, length);
+    path.lineTo(0, 0);
+    path.lineTo(length, 0);
+
+    // Top Right
+    path.moveTo(size.width - length, 0);
+    path.lineTo(size.width, 0);
+    path.lineTo(size.width, length);
+
+    // Bottom Right
+    path.moveTo(size.width, size.height - length);
+    path.lineTo(size.width, size.height);
+    path.lineTo(size.width - length, size.height);
+
+    // Bottom Left
+    path.moveTo(length, size.height);
+    path.lineTo(0, size.height);
+    path.lineTo(0, size.height - length);
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
