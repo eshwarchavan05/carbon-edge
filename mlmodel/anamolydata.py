@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import random
 
-def generate_kiln_dataset_high_anomaly(rows=1000, anomaly_rate=0.15):
+def generate_kiln_dataset_high_anomaly(rows=10000, anomaly_rate=0.20):
     data = {}
 
     data["timestamp"] = pd.date_range(start="2024-01-01", periods=rows, freq="S")
@@ -74,7 +74,7 @@ def generate_kiln_dataset_high_anomaly(rows=1000, anomaly_rate=0.15):
     return df
 
 
-df = generate_kiln_dataset_high_anomaly(rows=1500, anomaly_rate=0.30)
+df = generate_kiln_dataset_high_anomaly(rows=10000, anomaly_rate=0.30)
 df.to_csv("heavy_anomaly.csv", index=False)
 
 print("High-anomaly dataset created → heavy_anomaly.csv")
