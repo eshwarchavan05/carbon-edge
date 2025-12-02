@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:carbonedge/auth_wrapper.dart';
 import 'package:carbonedge/theme/app_theme.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -41,7 +40,7 @@ class _SplashScreenState extends State<SplashScreen> {
             const SizedBox(height: 30),
             Text(
               "CarbonEdge",
-              style: GoogleFonts.orbitron( // Changed to Orbitron for futuristic look
+              style: TextStyle( // Removed GoogleFonts for debugging
                 fontSize: 32,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.neonCyan,
@@ -51,7 +50,7 @@ class _SplashScreenState extends State<SplashScreen> {
             const SizedBox(height: 10),
             Text(
               "Industrial Energy Optimization",
-              style: GoogleFonts.inter(
+              style: TextStyle( // Removed GoogleFonts for debugging
                 fontSize: 16,
                 color: AppTheme.textSecondary,
                 letterSpacing: 0.5,

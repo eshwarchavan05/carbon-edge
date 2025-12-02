@@ -100,6 +100,7 @@ class WebSocketService {
   Stream<AIPrediction> get stream => _controller.stream;
 
   void connect() {
+    _channel?.sink.close();
     try {
       _channel = WebSocketChannel.connect(Uri.parse(url));
       _channel!.stream.listen(
@@ -110,10 +111,12 @@ class WebSocketService {
             _controller.add(prediction);
           } catch (e) {
             print('Error parsing WebSocket data: $e');
+            _controller.addError(e);
           }
         },
         onError: (error) {
           print('WebSocket error: $error');
+          _controller.addError(error);
           _reconnect();
         },
         onDone: () {
@@ -123,6 +126,7 @@ class WebSocketService {
       );
     } catch (e) {
       print('Connection error: $e');
+      _controller.addError(e);
       _reconnect();
     }
   }
@@ -162,8 +166,8 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
   void initState() {
     super.initState();
     _wsService = WebSocketService('ws://10.236.96.173:8000/ws');
-    _wsService.connect();
 
+    // Subscribe FIRST to avoid missing events
     _subscription = _wsService.stream.listen(
       (prediction) {
         if (mounted) {
@@ -188,6 +192,18 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
         }
       },
     );
+
+    // Connect AFTER subscribing
+    _wsService.connect();
+    
+    // Safety timeout
+    Future.delayed(const Duration(seconds: 10), () {
+      if (mounted && _currentPrediction == null && _error == null) {
+        setState(() {
+          _error = "Connection timed out. Check server IP and network.";
+        });
+      }
+    });
   }
 
   @override
@@ -223,7 +239,8 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
           const SizedBox(height: 20),
           Text(
             'Connecting to AI System...',
-            style: GoogleFonts.inter(color: NeonTheme.textDim, fontSize: 16),
+            // Use standard TextStyle to ensure visibility even if GoogleFonts fails
+            style: const TextStyle(color: NeonTheme.textDim, fontSize: 16),
           ),
         ],
       ),
@@ -232,26 +249,44 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
 
   Widget _buildErrorState(String error) {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.error_outline, color: NeonTheme.red, size: 64),
-          const SizedBox(height: 20),
-          Text(
-            'Connection Error',
-            style: GoogleFonts.inter(
-              color: NeonTheme.textMain,
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error_outline, color: NeonTheme.red, size: 64),
+            const SizedBox(height: 20),
+            Text(
+              'Connection Error',
+              style: const TextStyle(
+                color: NeonTheme.textMain,
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            error,
-            style: GoogleFonts.inter(color: NeonTheme.textDim, fontSize: 14),
-            textAlign: TextAlign.center,
-          ),
-        ],
+            const SizedBox(height: 10),
+            Text(
+              error,
+              style: const TextStyle(color: NeonTheme.textDim, fontSize: 14),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: () {
+                setState(() {
+                  _error = null;
+                  _currentPrediction = null;
+                });
+                _wsService.connect();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: NeonTheme.cyan,
+                foregroundColor: Colors.black,
+              ),
+              child: const Text("Retry Connection"),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -433,36 +468,43 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
         children: [
           Expanded(
             flex: 2,
-            child: Center(child: SeverityGauge(severity: prediction.severity)),
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SeverityGauge(severity: prediction.severity),
+              ),
+            ),
           ),
           const SizedBox(width: 16),
           Expanded(
             flex: 3,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                GlowingMetricCard(
-                  label: "CONFIDENCE",
-                  value: "${prediction.confidence.toStringAsFixed(1)}%",
-                  icon: Icons.verified_user,
-                  color: NeonTheme.cyan,
-                ),
-                const SizedBox(height: 12),
-                GlowingMetricCard(
-                  label: "STABILITY",
-                  value: "${prediction.stability.toStringAsFixed(1)}%",
-                  icon: Icons.balance,
-                  color: NeonTheme.lime,
-                ),
-                const SizedBox(height: 12),
-                GlowingMetricCard(
-                  label: "ROLLING AVG",
-                  value: prediction.rollingAvg.toStringAsFixed(3),
-                  icon: Icons.trending_up,
-                  color: NeonTheme.orange,
-                ),
-              ],
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  GlowingMetricCard(
+                    label: "CONFIDENCE",
+                    value: "${prediction.confidence.toStringAsFixed(1)}%",
+                    icon: Icons.verified_user,
+                    color: NeonTheme.cyan,
+                  ),
+                  const SizedBox(height: 12),
+                  GlowingMetricCard(
+                    label: "STABILITY",
+                    value: "${prediction.stability.toStringAsFixed(1)}%",
+                    icon: Icons.balance,
+                    color: NeonTheme.lime,
+                  ),
+                  const SizedBox(height: 12),
+                  GlowingMetricCard(
+                    label: "ROLLING AVG",
+                    value: prediction.rollingAvg.toStringAsFixed(3),
+                    icon: Icons.trending_up,
+                    color: NeonTheme.orange,
+                  ),
+                ],
+              ),
             ),
           ),
         ],
