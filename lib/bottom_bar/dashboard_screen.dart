@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:carbonedge/data/machine_data.dart';
+import 'package:carbonedge/services/machine_simulation_service.dart';
 import 'package:carbonedge/theme/app_theme.dart';
 import 'package:carbonedge/widgets/dashboard_right_panel.dart';
 import 'package:carbonedge/widgets/kpi_card.dart';
@@ -221,7 +222,83 @@ class _DashboardScreenState extends State<DashboardScreen> {
     String getTrend() => random.nextBool() ? "↗" : "↓";
     bool getPos() => random.nextBool();
 
-    if (machineName.contains("Kiln")) {
+    if (machineName == "Kiln A") {
+      final data = MachineSimulationService.getKilnData();
+      return [
+        {
+          "title": "Kiln Temp",
+          "value": (data["kiln_temperature"] as double).toStringAsFixed(0),
+          "unit": "°C",
+          "trend": getTrend(),
+          "isPositive": getPos(),
+          "icon": Icons.thermostat,
+          "color": AppTheme.neonOrange,
+        },
+        {
+          "title": "Feed Rate",
+          "value": (data["feed_rate"] as double).toStringAsFixed(1),
+          "unit": "t/h",
+          "trend": getTrend(),
+          "isPositive": getPos(),
+          "icon": Icons.input,
+          "color": AppTheme.neonCyan,
+        },
+        {
+          "title": "Fuel Flow",
+          "value": (data["fuel_flow_rate"] as double).toStringAsFixed(0),
+          "unit": "kg/h",
+          "trend": getTrend(),
+          "isPositive": getPos(),
+          "icon": Icons.local_gas_station,
+          "color": AppTheme.neonRed,
+        },
+        {
+          "title": "Kiln Pressure",
+          "value": (data["kiln_pressure"] as double).toStringAsFixed(2),
+          "unit": "mbar",
+          "trend": getTrend(),
+          "isPositive": getPos(),
+          "icon": Icons.speed,
+          "color": AppTheme.neonGreen,
+        },
+        {
+          "title": "Exhaust O2",
+          "value": (data["exhaust_o2"] as double).toStringAsFixed(2),
+          "unit": "%",
+          "trend": getTrend(),
+          "isPositive": getPos(),
+          "icon": Icons.science,
+          "color": AppTheme.neonGreen,
+        },
+        {
+          "title": "Exhaust CO",
+          "value": (data["exhaust_co"] as double).toStringAsFixed(0),
+          "unit": "ppm",
+          "trend": getTrend(),
+          "isPositive": getPos(),
+          "icon": Icons.warning,
+          "color": AppTheme.neonRed,
+        },
+        {
+          "title": "Clinker Temp",
+          "value": (data["clinker_temp"] as double).toStringAsFixed(0),
+          "unit": "°C",
+          "trend": getTrend(),
+          "isPositive": getPos(),
+          "icon": Icons.thermostat,
+          "color": AppTheme.neonOrange,
+        },
+        {
+          "title": "Rotary Speed",
+          "value": (data["rotary_speed_rpm"] as double).toStringAsFixed(2),
+          "unit": "rpm",
+          "trend": getTrend(),
+          "isPositive": getPos(),
+          "icon": Icons.rotate_right,
+          "color": AppTheme.neonCyan,
+        },
+      ];
+    } else if (machineName.contains("Kiln")) {
       double tempBase = 1000 + (random.nextInt(5) * 200).toDouble();
       return [
         {

@@ -1,6 +1,5 @@
 import 'package:carbonedge/data/machine_data.dart';
 import 'package:carbonedge/theme/app_theme.dart';
-import 'package:carbonedge/widgets/neon_card.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
@@ -188,7 +187,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
             const SizedBox(height: 16),
             ..._sensorFilters.entries.map((entry) {
               return _buildSwitchFilter(entry.key, entry.value);
-            }).toList(),
+            }),
           ],
         ),
       ),
@@ -244,7 +243,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
               });
             },
             activeTrackColor: AppTheme.neonOrange.withValues(alpha: 0.5),
-            activeColor: AppTheme.neonOrange,
+            activeThumbColor: AppTheme.neonOrange,
             inactiveThumbColor: Colors.grey,
             inactiveTrackColor: Colors.grey.withValues(alpha: 0.3),
           ),
