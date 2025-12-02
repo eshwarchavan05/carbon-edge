@@ -2,11 +2,11 @@ import numpy as np
 import pandas as pd
 
 
-def generate_kiln_dataset(rows=500, anomaly_rate=0.05):
+def generate_kiln_dataset(rows=10000, anomaly_rate=0.01):
     data = {}
 
     
-    data["timestamp"] = pd.date_range(start="2024-01-01", periods=rows, freq="S")
+    data["timestamp"] = pd.date_range(start="2025-12-02", periods=rows, freq="S")
 
 
     data["kiln_temperature"] = np.random.normal(1450, 8, rows)     # °C
@@ -49,7 +49,7 @@ def generate_kiln_dataset(rows=500, anomaly_rate=0.05):
     return df
 
 
-df = generate_kiln_dataset(rows=600, anomaly_rate=0.08)
-df.to_csv("kiln_dataset.csv", index=False)
+df = generate_kiln_dataset(rows=10000, anomaly_rate=0.005)
+df.to_csv("normal_dataset.csv", index=False)
 
-print("Dataset created → kiln_dataset.csv")
+print("Dataset created → normal_dataset.csv")

@@ -21,7 +21,7 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   static const List<Widget> _screens = <Widget>[
     DashboardScreen(),
     ConnectScadaScreen(),
-    MachinesScreen(),
+    // MachinesScreen(),
     AlertsScreen(),
     AIOptimizationPage(),
     ReportsScreen(),
