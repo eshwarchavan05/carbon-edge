@@ -752,7 +752,7 @@ class NeonLineChart extends StatelessWidget {
           ),
         ],
         minY: 0,
-        maxY: 1.0, // Adjusted for typical anomaly score range (0-1)
+        maxY: 1.5, // Adjusted for typical anomaly score range (0-1.5)
       ),
     );
   }
@@ -763,11 +763,18 @@ class SensorImpactBars extends StatelessWidget {
 
   const SensorImpactBars({super.key, required this.causes});
 
+  Color _getBarColor(double impact) {
+    if (impact >= 7) return NeonTheme.red;
+    if (impact >= 4) return NeonTheme.orange;
+    return NeonTheme.lime;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: causes.map((cause) {
+        final color = _getBarColor(cause.impact);
         return Padding(
           padding: const EdgeInsets.only(bottom: 16.0),
           child: Column(
@@ -787,7 +794,7 @@ class SensorImpactBars extends StatelessWidget {
                   Text(
                     cause.impact.toStringAsFixed(2),
                     style: GoogleFonts.inter(
-                      color: NeonTheme.lime,
+                      color: color,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -797,9 +804,9 @@ class SensorImpactBars extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(4),
                 child: LinearProgressIndicator(
-                  value: (cause.impact / 2.0).clamp(0.0, 1.0),
+                  value: (cause.impact / 10.0).clamp(0.0, 1.0),
                   backgroundColor: Colors.white10,
-                  color: NeonTheme.lime,
+                  color: color,
                   minHeight: 8,
                 ),
               ),
