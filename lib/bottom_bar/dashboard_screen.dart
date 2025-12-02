@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:carbonedge/data/machine_data.dart';
+import 'package:carbonedge/services/kiln_service.dart';
 import 'package:carbonedge/services/machine_simulation_service.dart';
 import 'package:carbonedge/theme/app_theme.dart';
 import 'package:carbonedge/widgets/dashboard_right_panel.dart';
@@ -28,11 +29,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
   double _xValue = 0;
   String _selectedMachine = "Kiln A";
   String _selectedChartTab = "Temperature";
+  
+  final KilnService _kilnService = KilnService();
+  Map<String, dynamic>? _kilnData;
+  StreamSubscription? _subscription;
 
   @override
   void initState() {
     super.initState();
     _generateInitialData();
+    
+    _kilnService.connect();
+    _subscription = _kilnService.dataStream.listen((data) {
+      print("WebSocket Data: $data"); // Debugging
+      if (mounted) {
+        setState(() {
+          _kilnData = data;
+        });
+      }
+    }, onError: (err) {
+      print("Stream Error: $err");
+    });
+
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       _updateData();
     });
@@ -41,6 +59,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void dispose() {
     _timer.cancel();
+    _subscription?.cancel();
+    _kilnService.dispose();
     super.dispose();
   }
 
@@ -68,8 +88,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  // Removed _fetchData as we use stream now
+
   void _updateData() {
     if (!mounted) return;
+    
+    // _fetchData(); // Removed, using stream
+
     setState(() {
       _xValue += 1;
       // Add some variation based on selected machine
@@ -94,6 +119,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     setState(() {
       _selectedMachine = machineName;
       _regenerateDataForMachine(machineName);
+      if (machineName != "Kiln A") {
+        _kilnData = null; // Clear kiln data if not selected
+      }
     });
   }
 
@@ -160,7 +188,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildHeader() {
-    return const Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
@@ -223,11 +251,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
     bool getPos() => random.nextBool();
 
     if (machineName == "Kiln A") {
-      final data = MachineSimulationService.getKilnData();
+      final data = _kilnData ?? MachineSimulationService.getKilnData();
+      
+      String fmt(dynamic val, [int decimals = 0]) {
+        if (val == null) return "--";
+        if (val is num) return val.toStringAsFixed(decimals);
+        return val.toString();
+      }
+
       return [
         {
           "title": "Kiln Temp",
-          "value": (data["kiln_temperature"] as double).toStringAsFixed(0),
+          "value": fmt(data["kiln_temperature"], 0),
           "unit": "°C",
           "trend": getTrend(),
           "isPositive": getPos(),
@@ -236,7 +271,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         },
         {
           "title": "Feed Rate",
-          "value": (data["feed_rate"] as double).toStringAsFixed(1),
+          "value": fmt(data["feed_rate"], 1),
           "unit": "t/h",
           "trend": getTrend(),
           "isPositive": getPos(),
@@ -245,7 +280,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         },
         {
           "title": "Fuel Flow",
-          "value": (data["fuel_flow_rate"] as double).toStringAsFixed(0),
+          "value": fmt(data["fuel_flow_rate"], 0),
           "unit": "kg/h",
           "trend": getTrend(),
           "isPositive": getPos(),
@@ -254,7 +289,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         },
         {
           "title": "Kiln Pressure",
-          "value": (data["kiln_pressure"] as double).toStringAsFixed(2),
+          "value": fmt(data["kiln_pressure"], 2),
           "unit": "mbar",
           "trend": getTrend(),
           "isPositive": getPos(),
@@ -263,7 +298,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         },
         {
           "title": "Exhaust O2",
-          "value": (data["exhaust_o2"] as double).toStringAsFixed(2),
+          "value": fmt(data["exhaust_o2"], 2),
           "unit": "%",
           "trend": getTrend(),
           "isPositive": getPos(),
@@ -272,7 +307,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         },
         {
           "title": "Exhaust CO",
-          "value": (data["exhaust_co"] as double).toStringAsFixed(0),
+          "value": fmt(data["exhaust_co"], 0),
           "unit": "ppm",
           "trend": getTrend(),
           "isPositive": getPos(),
@@ -281,7 +316,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         },
         {
           "title": "Clinker Temp",
-          "value": (data["clinker_temp"] as double).toStringAsFixed(0),
+          "value": fmt(data["clinker_temp"], 0),
           "unit": "°C",
           "trend": getTrend(),
           "isPositive": getPos(),
@@ -290,7 +325,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         },
         {
           "title": "Rotary Speed",
-          "value": (data["rotary_speed_rpm"] as double).toStringAsFixed(2),
+          "value": fmt(data["rotary_speed_rpm"], 2),
           "unit": "rpm",
           "trend": getTrend(),
           "isPositive": getPos(),

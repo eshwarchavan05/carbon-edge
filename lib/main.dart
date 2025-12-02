@@ -12,7 +12,7 @@ void main() async {
 }
 
 class CarbonEdgeApp extends StatelessWidget {
-  const CarbonEdgeApp({super.key});
+  const CarbonEdgeApp({super.key}); 
 
   @override
   Widget build(BuildContext context) {
