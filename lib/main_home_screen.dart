@@ -30,7 +30,6 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
   static const List<String> _titles = <String>[
     "Dashboard",
     "Connect SCADA",
-    "Machines",
     "Alerts",
     "AI Recommendations",
     "Reports",
@@ -70,11 +69,11 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
               actions: [
                 _buildTopNavItem(0, "Dashboard", Icons.dashboard),
                 _buildTopNavItem(1, "Connect SCADA", Icons.link),
-                _buildTopNavItem(2, "Machines", Icons.memory),
-                _buildTopNavItem(3, "Alerts", Icons.notifications),
-                _buildTopNavItem(4, "AI Recommendations", Icons.lightbulb),
-                _buildTopNavItem(5, "Reports", Icons.bar_chart),
-                _buildTopNavItem(6, "Profile", Icons.person),
+                // _buildTopNavItem(2, "Machines", Icons.memory),
+                _buildTopNavItem(2, "Alerts", Icons.notifications),
+                _buildTopNavItem(3, "AI Recommendations", Icons.lightbulb),
+                _buildTopNavItem(4, "Reports", Icons.bar_chart),
+                _buildTopNavItem(5, "Profile", Icons.person),
                 const SizedBox(width: 16),
               ],
               elevation: 0,
@@ -138,10 +137,6 @@ class _MainHomeScreenState extends State<MainHomeScreen> {
                 BottomNavigationBarItem(
                   icon: Icon(Icons.link),
                   label: 'Connect',
-                ),
-                BottomNavigationBarItem(
-                  icon: Icon(Icons.memory),
-                  label: 'Machines',
                 ),
                 BottomNavigationBarItem(
                   icon: Icon(Icons.notifications),
