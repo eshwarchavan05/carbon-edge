@@ -1,8 +1,11 @@
+import 'dart:async';
+import 'dart:convert';
 import 'package:carbonedge/data/machine_data.dart';
 import 'package:carbonedge/theme/app_theme.dart';
 import 'package:carbonedge/widgets/neon_card.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
 
 class AlertsScreen extends StatefulWidget {
   const AlertsScreen({super.key});
@@ -13,57 +16,15 @@ class AlertsScreen extends StatefulWidget {
 
 class _AlertsScreenState extends State<AlertsScreen> {
   int _selectedAlertIndex = 0;
+  List<Map<String, dynamic>> _alerts = [];
 
-  final List<Map<String, dynamic>> _alerts = [
-    {
-      "title": "Temperature Drift Detected",
-      "description": "Upward drift of +6°C over last 14 minutes.",
-      "machine": MachineData.machines[0],
-      "time": "08:22:45",
-      "severity": "Critical",
-      "rootCause": "Secondary fan imbalance",
-      "rootCauseDetail": "Pattern repeating every 45 minutes.\nDrift destated to SCADA threshold.",
-      "action": "Reduce secondary airflow by 4% for 12 minutes",
-      "additionalActions": ["Stabilize feed rate"],
-      "eventLog": "08:21 — Temperature drift exceeded baseline\n08:23 — AI detected imbalance on Fan 3",
-    },
-    {
-      "title": "AI Anomaly Detected",
-      "description": "AI identified secondary airflow imbalance.",
-      "machine": "Motor 7",
-      "time": "08:20:10",
-      "severity": "High",
-      "rootCause": "Bearing wear detected",
-      "rootCauseDetail": "Pattern repeating every 45 minutes.",
-      "action": "Schedule maintenance check",
-      "additionalActions": [],
-      "eventLog": "08:19 — Motor vibration increased\n08:20 — AI detected bearing anomaly",
-    },
-    {
-      "title": "Pressure Fluctuation",
-      "description": "Erratic pressure readings.",
-      "machine": "Pump B",
-      "time": "08:21:55",
-      "severity": "Medium",
-      "rootCause": "Valve sticking",
-      "rootCauseDetail": "Pattern repeating every 45 minutes.",
-      "action": "Cycle valve manually",
-      "additionalActions": [],
-      "eventLog": "08:20 — Pressure variance detected\n08:21 — Valve response delayed",
-    },
-    {
-      "title": "Minor Vibration",
-      "description": "Low-level harmonic imbalance.",
-      "machine": "Fan 3",
-      "time": "08:19:30",
-      "severity": "Low",
-      "rootCause": "Loose mounting bolt",
-      "rootCauseDetail": "Pattern repeating every 45 minutes.",
-      "action": "Tighten during next shift",
-      "additionalActions": [],
-      "eventLog": "08:18 — Vibration baseline exceeded\n08:19 — Harmonic frequency detected",
-    },
-  ];
+  // WebSocket
+  WebSocketChannel? _channel;
+  StreamSubscription? _subscription;
+
+  // Anomaly tracking
+  int _anomalyCounter = 0;
+  Map<String, dynamic>? _lastAnomalyData;
 
   final Map<String, bool> _severityFilters = {
     "Critical": true,
@@ -82,6 +43,153 @@ class _AlertsScreenState extends State<AlertsScreen> {
     "Load": false,
     "Mills": false,
   };
+
+  @override
+  void initState() {
+    super.initState();
+    _connectWebSocket();
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    _channel?.sink.close();
+    super.dispose();
+  }
+
+  void _connectWebSocket() {
+    try {
+      _channel = WebSocketChannel.connect(
+        Uri.parse('ws://localhost:8000/ws'),
+      );
+
+      _subscription = _channel!.stream.listen(
+            (message) {
+          _handleWebSocketMessage(message);
+        },
+        onError: (error) {
+          print('WebSocket error: $error');
+          _reconnectWebSocket();
+        },
+        onDone: () {
+          print('WebSocket closed');
+          _reconnectWebSocket();
+        },
+      );
+    } catch (e) {
+      print('WebSocket connection error: $e');
+      _reconnectWebSocket();
+    }
+  }
+
+  void _reconnectWebSocket() {
+    Future.delayed(const Duration(seconds: 3), () {
+      if (mounted) {
+        _connectWebSocket();
+      }
+    });
+  }
+
+  void _handleWebSocketMessage(dynamic message) {
+    try {
+      final data = jsonDecode(message);
+
+      // Only process prediction messages
+      if (data['type'] != 'prediction') return;
+
+      final anomalyScore = data['anomaly_score'] ?? 0.0;
+
+      if (anomalyScore >= 1.0) {
+        // Anomaly detected
+        _anomalyCounter++;
+        _lastAnomalyData = data;
+
+        // Check if anomaly persisted for 10 seconds (10 messages)
+        if (_anomalyCounter == 10) {
+          _createAlert(data);
+          _anomalyCounter = 0; // Reset after creating alert
+        }
+      } else {
+        // No anomaly, reset counter
+        _anomalyCounter = 0;
+        _lastAnomalyData = null;
+      }
+    } catch (e) {
+      print('Error parsing WebSocket message: $e');
+    }
+  }
+
+  void _createAlert(Map<String, dynamic> data) {
+    // Map severity from API to UI severity
+    String severity = _mapSeverity(data['severity'] ?? 'normal');
+
+    // Build top causes detail
+    String topCausesDetail = '';
+    if (data['top_causes'] != null && (data['top_causes'] as List).isNotEmpty) {
+      final causes = (data['top_causes'] as List).take(3).map((c) => c['sensor']).join(', ');
+      topCausesDetail = 'Top contributing sensors: $causes';
+    }
+
+    final newAlert = {
+      "title": "AI Anomaly Detected",
+      "description": "Anomaly persisted for 10 seconds",
+      "machine": data['plant_id'] ?? 'Unknown Plant',
+      "time": _formatTimestamp(data['timestamp']),
+      "severity": severity,
+      "rootCause": data['root_cause'] ?? 'Anomaly detected',
+      "rootCauseDetail": topCausesDetail.isNotEmpty
+          ? topCausesDetail
+          : "Pattern detected by AI model",
+      "action": data['recommendation'] ?? 'Monitor system closely',
+      "additionalActions": [],
+      "eventLog": "Auto-generated alert for persistent anomaly\n"
+          "Anomaly Score: ${data['raw_anomaly_score']?.toStringAsFixed(2) ?? 'N/A'}\n"
+          "Confidence: ${data['confidence']?.toStringAsFixed(1) ?? 'N/A'}%\n"
+          "Stability: ${data['stability']?.toStringAsFixed(1) ?? 'N/A'}%",
+      "rawData": data, // Store raw data for chart
+    };
+
+    setState(() {
+      _alerts.insert(0, newAlert); // Add to beginning
+
+      // Keep only last 50 alerts
+      if (_alerts.length > 50) {
+        _alerts = _alerts.sublist(0, 50);
+      }
+
+      // Auto-select the new alert
+      _selectedAlertIndex = 0;
+    });
+  }
+
+  String _mapSeverity(String apiSeverity) {
+    switch (apiSeverity.toLowerCase()) {
+      case 'critical':
+        return 'Critical';
+      case 'high':
+        return 'High';
+      case 'warning':
+        return 'Medium';
+      case 'normal':
+      case 'low':
+      default:
+        return 'Low';
+    }
+  }
+
+  String _formatTimestamp(dynamic timestamp) {
+    if (timestamp == null) return DateTime.now().toString().substring(11, 19);
+
+    try {
+      if (timestamp is String) {
+        final dt = DateTime.parse(timestamp);
+        return "${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}:${dt.second.toString().padLeft(2, '0')}";
+      }
+      return timestamp.toString();
+    } catch (e) {
+      return DateTime.now().toString().substring(11, 19);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -110,7 +218,9 @@ class _AlertsScreenState extends State<AlertsScreen> {
                 // Right Panel: Details
                 Expanded(
                   flex: 2,
-                  child: _buildDetailPanel(_alerts[_selectedAlertIndex]),
+                  child: _alerts.isEmpty
+                      ? _buildEmptyState()
+                      : _buildDetailPanel(_alerts[_selectedAlertIndex]),
                 ),
               ],
             ),
@@ -126,6 +236,46 @@ class _AlertsScreenState extends State<AlertsScreen> {
           );
         }
       },
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceDark,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.surfaceLight.withValues(alpha: 0.3)),
+      ),
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.notifications_none,
+              size: 64,
+              color: AppTheme.textSecondary.withValues(alpha: 0.5),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'No Alerts Yet',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.textSecondary.withValues(alpha: 0.7),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Alerts will appear when anomalies persist for 10 seconds',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                color: AppTheme.textSecondary.withValues(alpha: 0.5),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -249,15 +399,28 @@ class _AlertsScreenState extends State<AlertsScreen> {
       padding: const EdgeInsets.all(20),
       child: Column(
         children: [
-          Expanded(
-            child: ListView.separated(
-              itemCount: _alerts.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                return _buildAlertCard(index);
-              },
+          if (_alerts.isEmpty)
+            Expanded(
+              child: Center(
+                child: Text(
+                  'No alerts yet. Monitoring for anomalies...',
+                  style: TextStyle(
+                    color: AppTheme.textSecondary.withValues(alpha: 0.7),
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            )
+          else
+            Expanded(
+              child: ListView.separated(
+                itemCount: _alerts.length,
+                separatorBuilder: (context, index) => const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  return _buildAlertCard(index);
+                },
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -412,33 +575,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                 borderRadius: BorderRadius.circular(8),
               ),
               padding: const EdgeInsets.all(16),
-              child: LineChart(
-                LineChartData(
-                  gridData: FlGridData(show: false),
-                  titlesData: FlTitlesData(show: false),
-                  borderData: FlBorderData(show: false),
-                  lineBarsData: [
-                    LineChartBarData(
-                      spots: const [
-                        FlSpot(0, 1),
-                        FlSpot(1, 3),
-                        FlSpot(2, 2),
-                        FlSpot(3, 5),
-                        FlSpot(4, 3),
-                        FlSpot(5, 6),
-                      ],
-                      isCurved: true,
-                      color: severityColor,
-                      barWidth: 3,
-                      belowBarData: BarAreaData(
-                        show: true,
-                        color: severityColor.withValues(alpha: 0.2),
-                      ),
-                      dotData: FlDotData(show: true),
-                    ),
-                  ],
-                ),
-              ),
+              child: _buildAnomalyChart(alert, severityColor),
             ),
             const SizedBox(height: 24),
             const Text(
@@ -484,7 +621,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    alert["rootCauseDetail"] ?? "Pattern repeating every 45 minutes.",
+                    alert["rootCauseDetail"] ?? "Pattern detected by AI model",
                     style: const TextStyle(
                       color: AppTheme.textSecondary,
                       fontSize: 13,
@@ -616,6 +753,83 @@ class _AlertsScreenState extends State<AlertsScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildAnomalyChart(Map<String, dynamic> alert, Color severityColor) {
+    // Try to build chart from raw data if available
+    final rawData = alert["rawData"];
+
+    if (rawData != null && rawData["top_causes"] != null) {
+      final topCauses = rawData["top_causes"] as List;
+
+      // Build spots from top causes impact values
+      List<FlSpot> spots = [];
+      for (int i = 0; i < topCauses.length && i < 6; i++) {
+        final impact = (topCauses[i]["impact"] ?? 0.0).toDouble();
+        spots.add(FlSpot(i.toDouble(), impact));
+      }
+
+      if (spots.isEmpty) {
+        spots = [
+          const FlSpot(0, 1),
+          const FlSpot(1, 3),
+          const FlSpot(2, 2),
+          const FlSpot(3, 5),
+          const FlSpot(4, 3),
+          const FlSpot(5, 6),
+        ];
+      }
+
+      return LineChart(
+        LineChartData(
+          gridData: FlGridData(show: false),
+          titlesData: FlTitlesData(show: false),
+          borderData: FlBorderData(show: false),
+          lineBarsData: [
+            LineChartBarData(
+              spots: spots,
+              isCurved: true,
+              color: severityColor,
+              barWidth: 3,
+              belowBarData: BarAreaData(
+                show: true,
+                color: severityColor.withValues(alpha: 0.2),
+              ),
+              dotData: FlDotData(show: true),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Default chart
+    return LineChart(
+      LineChartData(
+        gridData: FlGridData(show: false),
+        titlesData: FlTitlesData(show: false),
+        borderData: FlBorderData(show: false),
+        lineBarsData: [
+          LineChartBarData(
+            spots: const [
+              FlSpot(0, 1),
+              FlSpot(1, 3),
+              FlSpot(2, 2),
+              FlSpot(3, 5),
+              FlSpot(4, 3),
+              FlSpot(5, 6),
+            ],
+            isCurved: true,
+            color: severityColor,
+            barWidth: 3,
+            belowBarData: BarAreaData(
+              show: true,
+              color: severityColor.withValues(alpha: 0.2),
+            ),
+            dotData: FlDotData(show: true),
+          ),
+        ],
       ),
     );
   }
