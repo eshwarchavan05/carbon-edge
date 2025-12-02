@@ -363,11 +363,54 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
   }
 
   Widget _buildSensorImpactPanel(AIPrediction prediction) {
+    final isNormal =
+        prediction.severity.isEmpty ||
+        ['normal', 'low'].contains(prediction.severity.toLowerCase());
+
     return NeonPanel(
       title: 'SENSOR IMPACT ANALYSIS',
       icon: Icons.bar_chart,
       color: NeonTheme.lime,
-      child: Center(child: SensorImpactBars(causes: prediction.topCauses)),
+      child: isNormal
+          ? Center(
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 40),
+                decoration: BoxDecoration(
+                  color: NeonTheme.lime.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(
+                    30,
+                  ), // Match button style if possible, or standard radius
+                  border: Border.all(color: NeonTheme.lime),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.check_circle_outline,
+                      color: NeonTheme.lime,
+                      size: 48,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      "SYSTEM STATUS NORMAL",
+                      style: GoogleFonts.inter(
+                        color: NeonTheme.lime,
+                        fontSize: 36,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : Center(
+              child: SensorImpactBars(
+                causes: prediction.topCauses,
+                isNormal: isNormal,
+              ),
+            ),
     );
   }
 
@@ -500,7 +543,7 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
           label,
           style: GoogleFonts.inter(
             color: color,
-            fontSize: 12,
+            fontSize: 18,
             fontWeight: FontWeight.bold,
             letterSpacing: 1.0,
           ),
@@ -599,7 +642,7 @@ class NeonPanel extends StatelessWidget {
                   title,
                   style: GoogleFonts.inter(
                     color: color,
-                    fontSize: 14,
+                    fontSize: 18,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1.2,
                   ),
@@ -760,10 +803,16 @@ class NeonLineChart extends StatelessWidget {
 
 class SensorImpactBars extends StatelessWidget {
   final List<TopCause> causes;
+  final bool isNormal;
 
-  const SensorImpactBars({super.key, required this.causes});
+  const SensorImpactBars({
+    super.key,
+    required this.causes,
+    this.isNormal = false,
+  });
 
   Color _getBarColor(double impact) {
+    if (isNormal) return NeonTheme.cyan; // Or Green
     if (impact >= 7) return NeonTheme.red;
     if (impact >= 4) return NeonTheme.orange;
     return NeonTheme.lime;
@@ -771,9 +820,17 @@ class SensorImpactBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final displayCauses = isNormal
+        ? [
+            TopCause(sensor: 'VIBRATION LEVEL', impact: 10.0),
+            TopCause(sensor: 'KILN PRESSURE', impact: 10.0),
+            TopCause(sensor: 'EXHAUST CO2', impact: 10.0),
+          ]
+        : causes;
+
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
-      children: causes.map((cause) {
+      children: displayCauses.map((cause) {
         final color = _getBarColor(cause.impact);
         return Padding(
           padding: const EdgeInsets.only(bottom: 16.0),
@@ -791,13 +848,14 @@ class SensorImpactBars extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  Text(
-                    cause.impact.toStringAsFixed(2),
-                    style: GoogleFonts.inter(
-                      color: color,
-                      fontWeight: FontWeight.bold,
+                  if (!isNormal) // Only show value if not normal (since normal is always 100%)
+                    Text(
+                      cause.impact.toStringAsFixed(2),
+                      style: GoogleFonts.inter(
+                        color: color,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -838,6 +896,11 @@ class SeverityGauge extends StatelessWidget {
         return NeonTheme.orange;
       case 'warning':
         return Colors.yellow;
+      case 'normal':
+      case 'low':
+      case '': // Handle empty string as normal
+        return NeonTheme
+            .cyan; // Or NeonTheme.green if available, but cyan fits the theme
       default:
         return NeonTheme.lime;
     }
@@ -851,9 +914,20 @@ class SeverityGauge extends StatelessWidget {
         return 0.75;
       case 'warning':
         return 0.5;
+      case 'normal':
+      case 'low':
+      case '': // Handle empty string as normal
+        return 0.1; // Low percentage for normal
       default:
         return 0.25;
     }
+  }
+
+  String _getDisplayText() {
+    if (severity.isEmpty || severity.toLowerCase() == 'normal') {
+      return "NORMAL";
+    }
+    return severity.toUpperCase();
   }
 
   @override
@@ -876,7 +950,7 @@ class SeverityGauge extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            severity.toUpperCase(),
+            _getDisplayText(),
             style: GoogleFonts.inter(
               color: color,
               fontWeight: FontWeight.bold,
