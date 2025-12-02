@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:carbonedge/data/machine_data.dart';
 import 'package:carbonedge/theme/app_theme.dart';
-import 'package:carbonedge/widgets/neon_card.dart';
+
 import 'package:flutter/material.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';
@@ -50,9 +50,10 @@ class AIPrediction {
       stability: (json['stability'] ?? 0).toDouble(),
       rollingAvg: (json['rolling_avg'] ?? 0).toDouble(),
       rollingStd: (json['rolling_std'] ?? 0).toDouble(),
-      topCauses: (json['top_causes'] as List?)
-          ?.map((c) => TopCause.fromJson(c))
-          .toList() ??
+      topCauses:
+          (json['top_causes'] as List?)
+              ?.map((c) => TopCause.fromJson(c))
+              .toList() ??
           [],
       rootCause: json['root_cause'] ?? '',
       recommendation: json['recommendation'] ?? '',
@@ -90,7 +91,7 @@ class WebSocketService {
     try {
       _channel = WebSocketChannel.connect(Uri.parse(url));
       _channel!.stream.listen(
-            (data) {
+        (data) {
           try {
             final json = jsonDecode(data);
             final prediction = AIPrediction.fromJson(json);
@@ -131,19 +132,22 @@ class GeminiService {
   late final GenerativeModel _model;
 
   // TODO: Replace with your actual Gemini API key
-  static const String apiKey = 'SOHANKEY';
+  static const String apiKey = 'AIzaSyBmMOjjTrlwbZ8IrqEaGYmd_uuD4YvGrUI';
 
   GeminiService() {
     _model = GenerativeModel(
       model: 'gemini-pro',
-      apiKey: apiKey,
+      apiKey: "AIzaSyBmMOjjTrlwbZ8IrqEaGYmd_uuD4YvGrUI",
     );
   }
 
   Future<String> enhanceDescriptionWithGemini(
-      String rootCause, String recommendation) async {
+    String rootCause,
+    String recommendation,
+  ) async {
     try {
-      final prompt = '''
+      final prompt =
+          '''
 You are an industrial AI assistant. Rewrite the following root cause and recommendation into a more detailed, human-readable explanation suitable for supervisors and plant managers. Keep it technically accurate but easy to understand.
 
 Root Cause:
@@ -201,6 +205,9 @@ class AIOptimizationPage extends StatefulWidget {
 class _AIOptimizationPageState extends State<AIOptimizationPage> {
   late WebSocketService _wsService;
   late GeminiService _geminiService;
+  StreamSubscription? _subscription;
+  AIPrediction? _currentPrediction;
+  String? _error;
   String? _enhancedDescription;
   bool _isEnhancing = false;
 
@@ -210,11 +217,31 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
     // TODO: Replace with your actual WebSocket URL
     _wsService = WebSocketService('ws://10.236.96.173:8000/ws');
     _wsService.connect();
+    _subscription = _wsService.stream.listen(
+      (prediction) {
+        if (mounted) {
+          setState(() {
+            _currentPrediction = prediction;
+            _error = null;
+            _enhancedDescription = null;
+          });
+          _enhanceWithGemini(prediction);
+        }
+      },
+      onError: (error) {
+        if (mounted) {
+          setState(() {
+            _error = error.toString();
+          });
+        }
+      },
+    );
     _geminiService = GeminiService();
   }
 
   @override
   void dispose() {
+    _subscription?.cancel();
     _wsService.dispose();
     super.dispose();
   }
@@ -250,33 +277,19 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: StreamBuilder<AIPrediction>(
-        stream: _wsService.stream,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return _buildLoadingState();
-          }
+    return Scaffold(body: _buildBody());
+  }
 
-          if (snapshot.hasError) {
-            return _buildErrorState(snapshot.error.toString());
-          }
+  Widget _buildBody() {
+    if (_error != null) {
+      return _buildErrorState(_error!);
+    }
 
-          if (!snapshot.hasData) {
-            return _buildNoDataState();
-          }
+    if (_currentPrediction == null) {
+      return _buildLoadingState();
+    }
 
-          final prediction = snapshot.data!;
-
-          // Auto-enhance on new data
-          if (_enhancedDescription == null && !_isEnhancing) {
-            _enhanceWithGemini(prediction);
-          }
-
-          return _buildDashboard(prediction);
-        },
-      ),
-    );
+    return _buildDashboard(_currentPrediction!);
   }
 
   Widget _buildLoadingState() {
@@ -284,9 +297,7 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const CircularProgressIndicator(
-            color: Color(0xFFFF7A33),
-          ),
+          const CircularProgressIndicator(color: Color(0xFFFF7A33)),
           const SizedBox(height: 20),
           Text(
             'Connecting to AI System...',
@@ -305,11 +316,7 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
-            Icons.error_outline,
-            color: Color(0xFFFF3333),
-            size: 64,
-          ),
+          const Icon(Icons.error_outline, color: Color(0xFFFF3333), size: 64),
           const SizedBox(height: 20),
           Text(
             'Connection Error',
@@ -333,29 +340,6 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
     );
   }
 
-  Widget _buildNoDataState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.sensors_off,
-            color: Colors.white.withOpacity(0.3),
-            size: 64,
-          ),
-          const SizedBox(height: 20),
-          Text(
-            'Waiting for data...',
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.5),
-              fontSize: 16,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildDashboard(AIPrediction prediction) {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -373,15 +357,9 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        flex: 2,
-                        child: _buildMainContent(prediction),
-                      ),
+                      Expanded(flex: 2, child: _buildMainContent(prediction)),
                       const SizedBox(width: 24),
-                      Expanded(
-                        flex: 1,
-                        child: _buildSidePanel(prediction),
-                      ),
+                      Expanded(flex: 1, child: _buildSidePanel(prediction)),
                     ],
                   )
                 else
@@ -561,8 +539,11 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
             ] else ...[
               _buildInfoRow('Root Cause', prediction.rootCause, Icons.warning),
               const SizedBox(height: 16),
-              _buildInfoRow('Recommendation', prediction.recommendation,
-                  Icons.lightbulb),
+              _buildInfoRow(
+                'Recommendation',
+                prediction.recommendation,
+                Icons.lightbulb,
+              ),
             ],
             const SizedBox(height: 20),
             _buildAnomalyMeter(prediction.anomalyScore),
@@ -654,11 +635,7 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
           children: [
             Row(
               children: [
-                const Icon(
-                  Icons.list_alt,
-                  color: Color(0xFF33AAFF),
-                  size: 28,
-                ),
+                const Icon(Icons.list_alt, color: Color(0xFF33AAFF), size: 28),
                 const SizedBox(width: 12),
                 const Text(
                   'TOP CONTRIBUTING SENSORS',
@@ -716,8 +693,9 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
               value: normalizedImpact,
               minHeight: 12,
               backgroundColor: Colors.white.withOpacity(0.1),
-              valueColor:
-              const AlwaysStoppedAnimation<Color>(Color(0xFF33AAFF)),
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                Color(0xFF33AAFF),
+              ),
             ),
           ),
         ],
@@ -735,11 +713,7 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
           children: [
             Row(
               children: [
-                const Icon(
-                  Icons.insights,
-                  color: Color(0xFF33FF88),
-                  size: 28,
-                ),
+                const Icon(Icons.insights, color: Color(0xFF33FF88), size: 28),
                 const SizedBox(width: 12),
                 const Text(
                   'AI REASONING',
@@ -800,10 +774,7 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.05),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.white.withOpacity(0.1),
-          width: 1,
-        ),
+        border: Border.all(color: Colors.white.withOpacity(0.1), width: 1),
       ),
       child: Row(
         children: [
@@ -885,10 +856,7 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'OK',
-              style: TextStyle(color: Color(0xFFFF7A33)),
-            ),
+            child: const Text('OK', style: TextStyle(color: Color(0xFFFF7A33))),
           ),
         ],
       ),
@@ -913,10 +881,7 @@ class NeonCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFF1A1F2E),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: glowColor.withOpacity(0.3),
-          width: 1.5,
-        ),
+        border: Border.all(color: glowColor.withOpacity(0.3), width: 1.5),
         boxShadow: [
           BoxShadow(
             color: glowColor.withOpacity(0.2),
@@ -948,19 +913,20 @@ class NeonButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return ElevatedButton(
       onPressed: onPressed,
-      style: ElevatedButton.styleFrom(
-        backgroundColor: color.withOpacity(0.2),
-        foregroundColor: color,
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: color, width: 2),
-        ),
-        elevation: 0,
-      ).copyWith(
-        overlayColor: WidgetStateProperty.all(color.withOpacity(0.3)),
-        shadowColor: WidgetStateProperty.all(color.withOpacity(0.5)),
-      ),
+      style:
+          ElevatedButton.styleFrom(
+            backgroundColor: color.withOpacity(0.2),
+            foregroundColor: color,
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: color, width: 2),
+            ),
+            elevation: 0,
+          ).copyWith(
+            overlayColor: WidgetStateProperty.all(color.withOpacity(0.3)),
+            shadowColor: WidgetStateProperty.all(color.withOpacity(0.5)),
+          ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [

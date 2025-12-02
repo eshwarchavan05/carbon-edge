@@ -22,10 +22,12 @@ class _AlertsScreenState extends State<AlertsScreen> {
       "time": "08:22:45",
       "severity": "Critical",
       "rootCause": "Secondary fan imbalance",
-      "rootCauseDetail": "Pattern repeating every 45 minutes.\nDrift destated to SCADA threshold.",
+      "rootCauseDetail":
+          "Pattern repeating every 45 minutes.\nDrift destated to SCADA threshold.",
       "action": "Reduce secondary airflow by 4% for 12 minutes",
       "additionalActions": ["Stabilize feed rate"],
-      "eventLog": "08:21 — Temperature drift exceeded baseline\n08:23 — AI detected imbalance on Fan 3",
+      "eventLog":
+          "08:21 — Temperature drift exceeded baseline\n08:23 — AI detected imbalance on Fan 3",
     },
     {
       "title": "AI Anomaly Detected",
@@ -37,7 +39,8 @@ class _AlertsScreenState extends State<AlertsScreen> {
       "rootCauseDetail": "Pattern repeating every 45 minutes.",
       "action": "Schedule maintenance check",
       "additionalActions": [],
-      "eventLog": "08:19 — Motor vibration increased\n08:20 — AI detected bearing anomaly",
+      "eventLog":
+          "08:19 — Motor vibration increased\n08:20 — AI detected bearing anomaly",
     },
     {
       "title": "Pressure Fluctuation",
@@ -49,7 +52,8 @@ class _AlertsScreenState extends State<AlertsScreen> {
       "rootCauseDetail": "Pattern repeating every 45 minutes.",
       "action": "Cycle valve manually",
       "additionalActions": [],
-      "eventLog": "08:20 — Pressure variance detected\n08:21 — Valve response delayed",
+      "eventLog":
+          "08:20 — Pressure variance detected\n08:21 — Valve response delayed",
     },
     {
       "title": "Minor Vibration",
@@ -61,7 +65,8 @@ class _AlertsScreenState extends State<AlertsScreen> {
       "rootCauseDetail": "Pattern repeating every 45 minutes.",
       "action": "Tighten during next shift",
       "additionalActions": [],
-      "eventLog": "08:18 — Vibration baseline exceeded\n08:19 — Harmonic frequency detected",
+      "eventLog":
+          "08:18 — Vibration baseline exceeded\n08:19 — Harmonic frequency detected",
     },
   ];
 
@@ -96,16 +101,10 @@ class _AlertsScreenState extends State<AlertsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Left Panel: Filters
-                SizedBox(
-                  width: 260,
-                  child: _buildFiltersPanel(),
-                ),
+                SizedBox(width: 260, child: _buildFiltersPanel()),
                 const SizedBox(width: 20),
                 // Center Panel: Alert List
-                Expanded(
-                  flex: 2,
-                  child: _buildAlertList(),
-                ),
+                Expanded(flex: 2, child: _buildAlertList()),
                 const SizedBox(width: 20),
                 // Right Panel: Details
                 Expanded(
@@ -121,7 +120,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
             children: [
               _buildFiltersPanel(),
               const SizedBox(height: 16),
-              _buildAlertList(),
+              _buildAlertList(isScrollable: false),
             ],
           );
         }
@@ -155,10 +154,26 @@ class _AlertsScreenState extends State<AlertsScreen> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                _buildFilterChip("Critical", AppTheme.neonRed, _severityFilters["Critical"]!),
-                _buildFilterChip("High", AppTheme.neonOrange, _severityFilters["High"]!),
-                _buildFilterChip("Medium", Colors.yellow.shade700, _severityFilters["Medium"]!),
-                _buildFilterChip("Low", AppTheme.neonCyan, _severityFilters["Low"]!),
+                _buildFilterChip(
+                  "Critical",
+                  AppTheme.neonRed,
+                  _severityFilters["Critical"]!,
+                ),
+                _buildFilterChip(
+                  "High",
+                  AppTheme.neonOrange,
+                  _severityFilters["High"]!,
+                ),
+                _buildFilterChip(
+                  "Medium",
+                  Colors.yellow.shade700,
+                  _severityFilters["Medium"]!,
+                ),
+                _buildFilterChip(
+                  "Low",
+                  AppTheme.neonCyan,
+                  _severityFilters["Low"]!,
+                ),
               ],
             ),
             const SizedBox(height: 32),
@@ -193,7 +208,9 @@ class _AlertsScreenState extends State<AlertsScreen> {
           color: isActive ? color.withValues(alpha: 0.15) : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isActive ? color : AppTheme.surfaceLight.withValues(alpha: 0.3),
+            color: isActive
+                ? color
+                : AppTheme.surfaceLight.withValues(alpha: 0.3),
             width: 1.5,
           ),
         ),
@@ -217,10 +234,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
         children: [
           Text(
             label,
-            style: const TextStyle(
-              color: AppTheme.textPrimary,
-              fontSize: 14,
-            ),
+            style: const TextStyle(color: AppTheme.textPrimary, fontSize: 14),
           ),
           Switch(
             value: value,
@@ -239,7 +253,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
     );
   }
 
-  Widget _buildAlertList() {
+  Widget _buildAlertList({bool isScrollable = true}) {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.surfaceDark,
@@ -249,15 +263,27 @@ class _AlertsScreenState extends State<AlertsScreen> {
       padding: const EdgeInsets.all(20),
       child: Column(
         children: [
-          Expanded(
-            child: ListView.separated(
-              itemCount: _alerts.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                return _buildAlertCard(index);
-              },
-            ),
-          ),
+          isScrollable
+              ? Expanded(
+                  child: ListView.separated(
+                    itemCount: _alerts.length,
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      return _buildAlertCard(index);
+                    },
+                  ),
+                )
+              : ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: _alerts.length,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    return _buildAlertCard(index);
+                  },
+                ),
         ],
       ),
     );
@@ -366,7 +392,10 @@ class _AlertsScreenState extends State<AlertsScreen> {
       decoration: BoxDecoration(
         color: AppTheme.surfaceDark,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.neonOrange.withValues(alpha: 0.6), width: 1.5),
+        border: Border.all(
+          color: AppTheme.neonOrange.withValues(alpha: 0.6),
+          width: 1.5,
+        ),
       ),
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -388,7 +417,10 @@ class _AlertsScreenState extends State<AlertsScreen> {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: severityColor,
                     borderRadius: BorderRadius.circular(6),
@@ -484,7 +516,8 @@ class _AlertsScreenState extends State<AlertsScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    alert["rootCauseDetail"] ?? "Pattern repeating every 45 minutes.",
+                    alert["rootCauseDetail"] ??
+                        "Pattern repeating every 45 minutes.",
                     style: const TextStyle(
                       color: AppTheme.textSecondary,
                       fontSize: 13,
@@ -537,7 +570,10 @@ class _AlertsScreenState extends State<AlertsScreen> {
                   padding: const EdgeInsets.only(bottom: 8.0),
                   child: Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
                     decoration: BoxDecoration(
                       color: AppTheme.background,
                       borderRadius: BorderRadius.circular(8),
@@ -627,9 +663,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
         side: BorderSide(color: color),
         foregroundColor: color,
         padding: const EdgeInsets.symmetric(vertical: 12),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       child: Text(
         label,
