@@ -282,21 +282,24 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
           padding: const EdgeInsets.all(24.0),
           child: Column(
             children: [
+              // Header Row: Plant Info (Left) | Buffer (Right)
+              _buildHeader(prediction),
+              const SizedBox(height: 24),
               // Row 1: AI Diagnostics (Left) | Sensor Impact (Right)
               Expanded(
-                flex: 5,
+                flex: 1,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Expanded(
-                      flex: 6,
+                      flex: 1,
                       child: SingleChildScrollView(
                         child: _buildAIColumn(prediction),
                       ),
                     ),
                     const SizedBox(width: 24),
                     Expanded(
-                      flex: 4,
+                      flex: 1,
                       child: _buildSensorImpactPanel(prediction),
                     ),
                   ],
@@ -305,14 +308,14 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
               const SizedBox(height: 24),
               // Row 2: Anomaly Trend (Left) | System Health (Right) - Equal Height
               Expanded(
-                flex: 4,
+                flex: 1,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(flex: 6, child: _buildAnomalyTrendPanel()),
+                    Expanded(flex: 1, child: _buildAnomalyTrendPanel()),
                     const SizedBox(width: 24),
                     Expanded(
-                      flex: 4,
+                      flex: 1,
                       child: _buildSystemHealthPanel(prediction),
                     ),
                   ],
@@ -331,8 +334,6 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildHeader(prediction),
-        const SizedBox(height: 24),
         NeonPanel(
           title: 'AI DIAGNOSTICS',
           icon: Icons.psychology,
@@ -366,13 +367,13 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
       title: 'SENSOR IMPACT ANALYSIS',
       icon: Icons.bar_chart,
       color: NeonTheme.lime,
-      child: SensorImpactBars(causes: prediction.topCauses),
+      child: Center(child: SensorImpactBars(causes: prediction.topCauses)),
     );
   }
 
   Widget _buildAnomalyTrendPanel() {
     return NeonPanel(
-      title: 'ANOMALY TREND',
+      title: 'ANOMALY SCORE TREND',
       icon: Icons.show_chart,
       color: NeonTheme.cyan,
       child: NeonLineChart(spots: _anomalyHistory),
@@ -384,38 +385,42 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
       title: 'SYSTEM HEALTH',
       icon: Icons.health_and_safety,
       color: NeonTheme.lime,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              SeverityGauge(severity: prediction.severity),
-              Column(
-                children: [
-                  GlowingMetricCard(
-                    label: "CONFIDENCE",
-                    value: "${prediction.confidence.toStringAsFixed(1)}%",
-                    icon: Icons.verified_user,
-                    color: NeonTheme.cyan,
-                  ),
-                  const SizedBox(height: 12),
-                  GlowingMetricCard(
-                    label: "STABILITY",
-                    value: "${prediction.stability.toStringAsFixed(1)}%",
-                    icon: Icons.balance,
-                    color: NeonTheme.lime,
-                  ),
-                ],
-              ),
-            ],
+          Expanded(
+            flex: 2,
+            child: Center(child: SeverityGauge(severity: prediction.severity)),
           ),
-          const SizedBox(height: 12),
-          GlowingMetricCard(
-            label: "ROLLING AVG",
-            value: prediction.rollingAvg.toStringAsFixed(3),
-            icon: Icons.trending_up,
-            color: NeonTheme.orange,
+          const SizedBox(width: 16),
+          Expanded(
+            flex: 3,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                GlowingMetricCard(
+                  label: "CONFIDENCE",
+                  value: "${prediction.confidence.toStringAsFixed(1)}%",
+                  icon: Icons.verified_user,
+                  color: NeonTheme.cyan,
+                ),
+                const SizedBox(height: 12),
+                GlowingMetricCard(
+                  label: "STABILITY",
+                  value: "${prediction.stability.toStringAsFixed(1)}%",
+                  icon: Icons.balance,
+                  color: NeonTheme.lime,
+                ),
+                const SizedBox(height: 12),
+                GlowingMetricCard(
+                  label: "ROLLING AVG",
+                  value: prediction.rollingAvg.toStringAsFixed(3),
+                  icon: Icons.trending_up,
+                  color: NeonTheme.orange,
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -677,13 +682,53 @@ class NeonLineChart extends StatelessWidget {
   Widget build(BuildContext context) {
     return LineChart(
       LineChartData(
+        clipData: const FlClipData.all(),
         gridData: FlGridData(
           show: true,
           drawVerticalLine: false,
           getDrawingHorizontalLine: (value) =>
-              FlLine(color: Colors.white10, strokeWidth: 1),
+              FlLine(color: Colors.white10, strokeWidth: 1, dashArray: [5, 5]),
         ),
-        titlesData: FlTitlesData(show: false),
+        titlesData: FlTitlesData(
+          show: true,
+          rightTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          topTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 30,
+              interval: 10,
+              getTitlesWidget: (value, meta) {
+                return Text(
+                  value.toInt().toString(),
+                  style: GoogleFonts.inter(
+                    color: NeonTheme.textDim,
+                    fontSize: 10,
+                  ),
+                );
+              },
+            ),
+          ),
+          leftTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 40,
+              getTitlesWidget: (value, meta) {
+                return Text(
+                  value.toStringAsFixed(1),
+                  style: GoogleFonts.inter(
+                    color: NeonTheme.textDim,
+                    fontSize: 10,
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
         borderData: FlBorderData(show: false),
         lineBarsData: [
           LineChartBarData(
@@ -695,12 +740,19 @@ class NeonLineChart extends StatelessWidget {
             dotData: const FlDotData(show: false),
             belowBarData: BarAreaData(
               show: true,
-              color: NeonTheme.cyan.withOpacity(0.2),
+              gradient: LinearGradient(
+                colors: [
+                  NeonTheme.cyan.withOpacity(0.3),
+                  NeonTheme.cyan.withOpacity(0.0),
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
             ),
           ),
         ],
         minY: 0,
-        maxY: 2, // Adjust based on expected anomaly score range
+        maxY: 1.0, // Adjusted for typical anomaly score range (0-1)
       ),
     );
   }
@@ -714,6 +766,7 @@ class SensorImpactBars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: causes.map((cause) {
         return Padding(
           padding: const EdgeInsets.only(bottom: 16.0),
@@ -760,8 +813,15 @@ class SensorImpactBars extends StatelessWidget {
 
 class SeverityGauge extends StatelessWidget {
   final String severity;
+  final double radius;
+  final double lineWidth;
 
-  const SeverityGauge({super.key, required this.severity});
+  const SeverityGauge({
+    super.key,
+    required this.severity,
+    this.radius = 110.0,
+    this.lineWidth = 20.0,
+  });
 
   Color _getColor() {
     switch (severity.toLowerCase()) {
@@ -793,23 +853,27 @@ class SeverityGauge extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = _getColor();
     return CircularPercentIndicator(
-      radius: 60.0,
-      lineWidth: 12.0,
+      radius: radius,
+      lineWidth: lineWidth,
       percent: _getPercent(),
       center: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
             "SEVERITY",
-            style: GoogleFonts.inter(color: NeonTheme.textDim, fontSize: 10),
+            style: GoogleFonts.inter(
+              color: NeonTheme.textDim,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Text(
             severity.toUpperCase(),
             style: GoogleFonts.inter(
               color: color,
               fontWeight: FontWeight.bold,
-              fontSize: 14,
+              fontSize: 24,
             ),
           ),
         ],
