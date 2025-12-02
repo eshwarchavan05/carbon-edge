@@ -1,12 +1,24 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
-import 'package:carbonedge/data/machine_data.dart';
-import 'package:carbonedge/theme/app_theme.dart';
-
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:percent_indicator/circular_percent_indicator.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
-import 'package:google_generative_ai/google_generative_ai.dart';
+
+// ==================== THEME CONSTANTS ====================
+class NeonTheme {
+  static const Color background = Color(0xFF0B0F17);
+  static const Color cardBackground = Color(0xFF1A1F2E);
+  static const Color orange = Color(0xFFFF7A33);
+  static const Color cyan = Color(0xFF00E5FF);
+  static const Color lime = Color(0xFF33FF88);
+  static const Color red = Color(0xFFFF3333);
+  static const Color textMain = Colors.white;
+  static const Color textDim = Colors.white70;
+}
 
 // ==================== MODEL CLASS ====================
 class AIPrediction {
@@ -127,73 +139,6 @@ class WebSocketService {
   }
 }
 
-// ==================== GEMINI AI SERVICE ====================
-class GeminiService {
-  late final GenerativeModel _model;
-
-  // TODO: Replace with your actual Gemini API key
-  static const String apiKey = 'AIzaSyBmMOjjTrlwbZ8IrqEaGYmd_uuD4YvGrUI';
-
-  GeminiService() {
-    _model = GenerativeModel(
-      model: 'gemini-pro',
-      apiKey: "AIzaSyBmMOjjTrlwbZ8IrqEaGYmd_uuD4YvGrUI",
-    );
-  }
-
-  Future<String> enhanceDescriptionWithGemini(
-    String rootCause,
-    String recommendation,
-  ) async {
-    try {
-      final prompt =
-          '''
-You are an industrial AI assistant. Rewrite the following root cause and recommendation into a more detailed, human-readable explanation suitable for supervisors and plant managers. Keep it technically accurate but easy to understand.
-
-Root Cause:
-$rootCause
-
-Recommendation:
-$recommendation
-
-Provide a single improved paragraph.
-''';
-
-      final content = [Content.text(prompt)];
-      final response = await _model.generateContent(content);
-
-      return response.text ?? 'Unable to enhance description';
-    } catch (e) {
-      print('Gemini API error: $e');
-      return '$rootCause\n$recommendation'; // Fallback to original
-    }
-  }
-}
-
-// ==================== MAIN APP ====================
-void main() {
-  runApp(const CarbonEdgeApp());
-}
-
-class CarbonEdgeApp extends StatelessWidget {
-  const CarbonEdgeApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'CarbonEdge AI Optimization',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF0B0F17),
-        primaryColor: const Color(0xFFFF7A33),
-        fontFamily: 'Roboto',
-      ),
-      home: const AIOptimizationPage(),
-    );
-  }
-}
-
 // ==================== MAIN PAGE ====================
 class AIOptimizationPage extends StatefulWidget {
   const AIOptimizationPage({super.key});
@@ -204,28 +149,35 @@ class AIOptimizationPage extends StatefulWidget {
 
 class _AIOptimizationPageState extends State<AIOptimizationPage> {
   late WebSocketService _wsService;
-  late GeminiService _geminiService;
   StreamSubscription? _subscription;
+
   AIPrediction? _currentPrediction;
   String? _error;
-  String? _enhancedDescription;
-  bool _isEnhancing = false;
+
+  // Local history for the trend chart
+  final List<FlSpot> _anomalyHistory = [];
+  double _timeCounter = 0;
 
   @override
   void initState() {
     super.initState();
-    // TODO: Replace with your actual WebSocket URL
     _wsService = WebSocketService('ws://10.236.96.173:8000/ws');
     _wsService.connect();
+
     _subscription = _wsService.stream.listen(
       (prediction) {
         if (mounted) {
           setState(() {
             _currentPrediction = prediction;
             _error = null;
-            _enhancedDescription = null;
+
+            // Update history
+            _timeCounter += 1;
+            _anomalyHistory.add(FlSpot(_timeCounter, prediction.anomalyScore));
+            if (_anomalyHistory.length > 50) {
+              _anomalyHistory.removeAt(0);
+            }
           });
-          _enhanceWithGemini(prediction);
         }
       },
       onError: (error) {
@@ -236,7 +188,6 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
         }
       },
     );
-    _geminiService = GeminiService();
   }
 
   @override
@@ -246,38 +197,9 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
     super.dispose();
   }
 
-  Future<void> _enhanceWithGemini(AIPrediction prediction) async {
-    setState(() {
-      _isEnhancing = true;
-    });
-
-    final enhanced = await _geminiService.enhanceDescriptionWithGemini(
-      prediction.rootCause,
-      prediction.recommendation,
-    );
-
-    setState(() {
-      _enhancedDescription = enhanced;
-      _isEnhancing = false;
-    });
-  }
-
-  Color _getSeverityColor(String severity) {
-    switch (severity.toLowerCase()) {
-      case 'critical':
-        return const Color(0xFFFF3333);
-      case 'warning':
-        return const Color(0xFFFFAA33);
-      case 'normal':
-        return const Color(0xFF33FF88);
-      default:
-        return const Color(0xFF33AAFF);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Scaffold(body: _buildBody());
+    return Scaffold(backgroundColor: NeonTheme.background, body: _buildBody());
   }
 
   Widget _buildBody() {
@@ -297,14 +219,11 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const CircularProgressIndicator(color: Color(0xFFFF7A33)),
+          const CircularProgressIndicator(color: NeonTheme.orange),
           const SizedBox(height: 20),
           Text(
             'Connecting to AI System...',
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.7),
-              fontSize: 16,
-            ),
+            style: GoogleFonts.inter(color: NeonTheme.textDim, fontSize: 16),
           ),
         ],
       ),
@@ -316,12 +235,12 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.error_outline, color: Color(0xFFFF3333), size: 64),
+          const Icon(Icons.error_outline, color: NeonTheme.red, size: 64),
           const SizedBox(height: 20),
           Text(
             'Connection Error',
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.9),
+            style: GoogleFonts.inter(
+              color: NeonTheme.textMain,
               fontSize: 20,
               fontWeight: FontWeight.bold,
             ),
@@ -329,10 +248,7 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
           const SizedBox(height: 10),
           Text(
             error,
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.5),
-              fontSize: 14,
-            ),
+            style: GoogleFonts.inter(color: NeonTheme.textDim, fontSize: 14),
             textAlign: TextAlign.center,
           ),
         ],
@@ -343,468 +259,257 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
   Widget _buildDashboard(AIPrediction prediction) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isWide = constraints.maxWidth > 900;
+        final isWide = constraints.maxWidth > 1200;
 
-        return SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
+        if (!isWide) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildHeader(prediction),
-                const SizedBox(height: 24),
-                if (isWide)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(flex: 2, child: _buildMainContent(prediction)),
-                      const SizedBox(width: 24),
-                      Expanded(flex: 1, child: _buildSidePanel(prediction)),
-                    ],
-                  )
-                else
-                  Column(
-                    children: [
-                      _buildMainContent(prediction),
-                      const SizedBox(height: 24),
-                      _buildSidePanel(prediction),
-                    ],
-                  ),
+                _buildAIColumn(prediction),
+                const SizedBox(height: 16),
+                _buildSensorImpactPanel(prediction),
+                const SizedBox(height: 16),
+                _buildAnomalyTrendPanel(),
+                const SizedBox(height: 16),
+                _buildSystemHealthPanel(prediction),
               ],
             ),
+          );
+        }
+
+        return Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            children: [
+              // Row 1: AI Diagnostics (Left) | Sensor Impact (Right)
+              Expanded(
+                flex: 5,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      flex: 6,
+                      child: SingleChildScrollView(
+                        child: _buildAIColumn(prediction),
+                      ),
+                    ),
+                    const SizedBox(width: 24),
+                    Expanded(
+                      flex: 4,
+                      child: _buildSensorImpactPanel(prediction),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              // Row 2: Anomaly Trend (Left) | System Health (Right) - Equal Height
+              Expanded(
+                flex: 4,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(flex: 6, child: _buildAnomalyTrendPanel()),
+                    const SizedBox(width: 24),
+                    Expanded(
+                      flex: 4,
+                      child: _buildSystemHealthPanel(prediction),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         );
       },
     );
   }
 
-  Widget _buildHeader(AIPrediction prediction) {
-    return NeonCard(
-      child: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'AI OPTIMIZATION RECOMMENDATIONS',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFFFF7A33),
-                    letterSpacing: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.access_time,
-                      size: 16,
-                      color: Colors.white.withOpacity(0.6),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      prediction.timestamp,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.white.withOpacity(0.6),
-                      ),
-                    ),
-                    const SizedBox(width: 20),
-                    Icon(
-                      Icons.factory,
-                      size: 16,
-                      color: Colors.white.withOpacity(0.6),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      prediction.plantId.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.white.withOpacity(0.6),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            _buildSeverityBadge(prediction.severity),
-          ],
-        ),
-      ),
-    );
-  }
+  // ==================== PANELS ====================
 
-  Widget _buildSeverityBadge(String severity) {
-    final color = _getSeverityColor(severity);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.2),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color, width: 2),
-        boxShadow: [
-          BoxShadow(
-            color: color.withOpacity(0.5),
-            blurRadius: 10,
-            spreadRadius: 2,
-          ),
-        ],
-      ),
-      child: Text(
-        severity.toUpperCase(),
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.bold,
-          fontSize: 16,
-          letterSpacing: 1.2,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMainContent(AIPrediction prediction) {
+  Widget _buildAIColumn(AIPrediction prediction) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildRecommendationCard(prediction),
+        _buildHeader(prediction),
         const SizedBox(height: 24),
-        _buildTopCausesCard(prediction),
+        NeonPanel(
+          title: 'AI DIAGNOSTICS',
+          icon: Icons.psychology,
+          color: NeonTheme.orange,
+          expand: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildDetailRow(
+                "ROOT CAUSE",
+                prediction.rootCause,
+                NeonTheme.red,
+              ),
+              const SizedBox(height: 16),
+              _buildDetailRow(
+                "RECOMMENDATION",
+                prediction.recommendation,
+                NeonTheme.lime,
+              ),
+            ],
+          ),
+        ),
         const SizedBox(height: 24),
         _buildActionButtons(),
       ],
     );
   }
 
-  Widget _buildRecommendationCard(AIPrediction prediction) {
-    return NeonCard(
-      glowColor: const Color(0xFFFF7A33),
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(
-                  Icons.psychology,
-                  color: Color(0xFFFF7A33),
-                  size: 28,
-                ),
-                const SizedBox(width: 12),
-                const Text(
-                  'AI ANALYSIS',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFFFF7A33),
-                    letterSpacing: 1.2,
-                  ),
-                ),
-                const Spacer(),
-                if (_isEnhancing)
-                  const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Color(0xFFFF7A33),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            if (_enhancedDescription != null) ...[
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF7A33).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: const Color(0xFFFF7A33).withOpacity(0.3),
-                    width: 1,
-                  ),
-                ),
-                child: Text(
-                  _enhancedDescription!,
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Colors.white.withOpacity(0.9),
-                    height: 1.6,
-                  ),
-                ),
-              ),
-            ] else ...[
-              _buildInfoRow('Root Cause', prediction.rootCause, Icons.warning),
-              const SizedBox(height: 16),
-              _buildInfoRow(
-                'Recommendation',
-                prediction.recommendation,
-                Icons.lightbulb,
-              ),
-            ],
-            const SizedBox(height: 20),
-            _buildAnomalyMeter(prediction.anomalyScore),
-          ],
-        ),
-      ),
+  Widget _buildSensorImpactPanel(AIPrediction prediction) {
+    return NeonPanel(
+      title: 'SENSOR IMPACT ANALYSIS',
+      icon: Icons.bar_chart,
+      color: NeonTheme.lime,
+      child: SensorImpactBars(causes: prediction.topCauses),
     );
   }
 
-  Widget _buildInfoRow(String label, String value, IconData icon) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(icon, size: 20, color: const Color(0xFFFF7A33)),
-            const SizedBox(width: 8),
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFFFF7A33),
-                letterSpacing: 0.8,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 15,
-            color: Colors.white.withOpacity(0.85),
-            height: 1.5,
-          ),
-        ),
-      ],
+  Widget _buildAnomalyTrendPanel() {
+    return NeonPanel(
+      title: 'ANOMALY TREND',
+      icon: Icons.show_chart,
+      color: NeonTheme.cyan,
+      child: NeonLineChart(spots: _anomalyHistory),
     );
   }
 
-  Widget _buildAnomalyMeter(double score) {
-    final percentage = (score * 100).toStringAsFixed(1);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'ANOMALY SCORE',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFFFF7A33),
-                letterSpacing: 0.8,
-              ),
-            ),
-            Text(
-              '$percentage%',
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFFFF7A33),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          child: LinearProgressIndicator(
-            value: score,
-            minHeight: 20,
-            backgroundColor: Colors.white.withOpacity(0.1),
-            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFFF7A33)),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildTopCausesCard(AIPrediction prediction) {
-    return NeonCard(
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.list_alt, color: Color(0xFF33AAFF), size: 28),
-                const SizedBox(width: 12),
-                const Text(
-                  'TOP CONTRIBUTING SENSORS',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF33AAFF),
-                    letterSpacing: 1.2,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            ...prediction.topCauses.map((cause) => _buildCauseBar(cause)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCauseBar(TopCause cause) {
-    final maxImpact = 2.0; // Adjust based on your data range
-    final normalizedImpact = (cause.impact / maxImpact).clamp(0.0, 1.0);
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16.0),
+  Widget _buildSystemHealthPanel(AIPrediction prediction) {
+    return NeonPanel(
+      title: 'SYSTEM HEALTH',
+      icon: Icons.health_and_safety,
+      color: NeonTheme.lime,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
-              Text(
-                cause.sensor.toUpperCase().replaceAll('_', ' '),
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.white.withOpacity(0.8),
-                  fontWeight: FontWeight.w500,
-                ),
+              SeverityGauge(severity: prediction.severity),
+              Column(
+                children: [
+                  GlowingMetricCard(
+                    label: "CONFIDENCE",
+                    value: "${prediction.confidence.toStringAsFixed(1)}%",
+                    icon: Icons.verified_user,
+                    color: NeonTheme.cyan,
+                  ),
+                  const SizedBox(height: 12),
+                  GlowingMetricCard(
+                    label: "STABILITY",
+                    value: "${prediction.stability.toStringAsFixed(1)}%",
+                    icon: Icons.balance,
+                    color: NeonTheme.lime,
+                  ),
+                ],
               ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          GlowingMetricCard(
+            label: "ROLLING AVG",
+            value: prediction.rollingAvg.toStringAsFixed(3),
+            icon: Icons.trending_up,
+            color: NeonTheme.orange,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ==================== WIDGET HELPERS ====================
+
+  Widget _buildHeader(AIPrediction prediction) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const LivePulse(),
+                const SizedBox(width: 12),
+                Text(
+                  "LIVE MONITORING",
+                  style: GoogleFonts.inter(
+                    color: NeonTheme.lime,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.5,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              prediction.plantId.toUpperCase(),
+              style: GoogleFonts.inter(
+                color: NeonTheme.textMain,
+                fontSize: 28,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.2,
+              ),
+            ),
+            Text(
+              prediction.timestamp,
+              style: GoogleFonts.inter(color: NeonTheme.textDim, fontSize: 14),
+            ),
+          ],
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: NeonTheme.cardBackground,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: NeonTheme.cyan.withOpacity(0.5)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.memory, color: NeonTheme.cyan, size: 18),
+              const SizedBox(width: 8),
               Text(
-                cause.impact.toStringAsFixed(2),
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: Color(0xFF33AAFF),
+                "BUFFER: ${prediction.bufferLen}",
+                style: GoogleFonts.inter(
+                  color: NeonTheme.cyan,
                   fontWeight: FontWeight.bold,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: normalizedImpact,
-              minHeight: 12,
-              backgroundColor: Colors.white.withOpacity(0.1),
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                Color(0xFF33AAFF),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSidePanel(AIPrediction prediction) {
-    return NeonCard(
-      glowColor: const Color(0xFF33FF88),
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.insights, color: Color(0xFF33FF88), size: 28),
-                const SizedBox(width: 12),
-                const Text(
-                  'AI REASONING',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF33FF88),
-                    letterSpacing: 1.2,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            _buildMetricTile(
-              'Rolling Average',
-              prediction.rollingAvg.toStringAsFixed(4),
-              Icons.trending_up,
-            ),
-            const SizedBox(height: 16),
-            _buildMetricTile(
-              'Rolling Std Dev',
-              prediction.rollingStd.toStringAsFixed(4),
-              Icons.show_chart,
-            ),
-            const SizedBox(height: 16),
-            _buildMetricTile(
-              'Confidence',
-              '${prediction.confidence.toStringAsFixed(1)}%',
-              Icons.verified,
-            ),
-            const SizedBox(height: 16),
-            _buildMetricTile(
-              'Stability',
-              '${prediction.stability.toStringAsFixed(1)}%',
-              Icons.balance,
-            ),
-            const SizedBox(height: 16),
-            _buildMetricTile(
-              'Buffer Status',
-              prediction.bufferFilled ? 'FULL' : 'FILLING',
-              Icons.storage,
-            ),
-            const SizedBox(height: 16),
-            _buildMetricTile(
-              'Buffer Length',
-              '${prediction.bufferLen}',
-              Icons.data_array,
-            ),
-          ],
         ),
-      ),
+      ],
     );
   }
 
-  Widget _buildMetricTile(String label, String value, IconData icon) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.1), width: 1),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: const Color(0xFF33FF88), size: 24),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.white.withOpacity(0.6),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  value,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF33FF88),
-                  ),
-                ),
-              ],
-            ),
+  Widget _buildDetailRow(String label, String value, Color color) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: GoogleFonts.inter(
+            color: color,
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 1.0,
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          value,
+          style: GoogleFonts.inter(
+            color: NeonTheme.textMain,
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
     );
   }
 
@@ -812,138 +517,368 @@ class _AIOptimizationPageState extends State<AIOptimizationPage> {
     return Row(
       children: [
         Expanded(
-          child: NeonButton(
-            label: 'APPROVE ACTION',
-            icon: Icons.check_circle,
-            color: const Color(0xFF33FF88),
-            onPressed: () {
-              _showActionDialog(true);
-            },
+          child: ElevatedButton.icon(
+            icon: const Icon(Icons.check_circle_outline),
+            label: const Text("APPROVE"),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: NeonTheme.lime.withOpacity(0.2),
+              foregroundColor: NeonTheme.lime,
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              side: const BorderSide(color: NeonTheme.lime),
+            ),
+            onPressed: () {},
           ),
         ),
         const SizedBox(width: 16),
         Expanded(
-          child: NeonButton(
-            label: 'REJECT ACTION',
-            icon: Icons.cancel,
-            color: const Color(0xFFFF3333),
-            onPressed: () {
-              _showActionDialog(false);
-            },
+          child: ElevatedButton.icon(
+            icon: const Icon(Icons.cancel_outlined),
+            label: const Text("REJECT"),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: NeonTheme.red.withOpacity(0.2),
+              foregroundColor: NeonTheme.red,
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              side: const BorderSide(color: NeonTheme.red),
+            ),
+            onPressed: () {},
           ),
         ),
       ],
     );
   }
-
-  void _showActionDialog(bool approved) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1F2E),
-        title: Text(
-          approved ? 'Action Approved' : 'Action Rejected',
-          style: TextStyle(
-            color: approved ? const Color(0xFF33FF88) : const Color(0xFFFF3333),
-          ),
-        ),
-        content: Text(
-          approved
-              ? 'The recommended action has been approved and will be executed.'
-              : 'The recommended action has been rejected.',
-          style: TextStyle(color: Colors.white.withOpacity(0.8)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('OK', style: TextStyle(color: Color(0xFFFF7A33))),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 // ==================== CUSTOM WIDGETS ====================
-class NeonCard extends StatelessWidget {
-  final Widget child;
-  final Color glowColor;
 
-  const NeonCard({
+class NeonPanel extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final Color color;
+  final Widget child;
+  final bool expand;
+
+  const NeonPanel({
     super.key,
+    required this.title,
+    required this.icon,
+    required this.color,
     required this.child,
-    this.glowColor = const Color(0xFFFF7A33),
+    this.expand = true,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1F2E),
+        color: NeonTheme.cardBackground,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: glowColor.withOpacity(0.3), width: 1.5),
+        border: Border.all(color: color.withOpacity(0.3)),
         boxShadow: [
           BoxShadow(
-            color: glowColor.withOpacity(0.2),
-            blurRadius: 20,
+            color: color.withOpacity(0.1),
+            blurRadius: 16,
             spreadRadius: 0,
           ),
         ],
       ),
-      child: child,
-    );
-  }
-}
-
-class NeonButton extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final Color color;
-  final VoidCallback onPressed;
-
-  const NeonButton({
-    super.key,
-    required this.label,
-    required this.icon,
-    required this.color,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ElevatedButton(
-      onPressed: onPressed,
-      style:
-          ElevatedButton.styleFrom(
-            backgroundColor: color.withOpacity(0.2),
-            foregroundColor: color,
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: color, width: 2),
-            ),
-            elevation: 0,
-          ).copyWith(
-            overlayColor: WidgetStateProperty.all(color.withOpacity(0.3)),
-            shadowColor: WidgetStateProperty.all(color.withOpacity(0.5)),
-          ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 24),
-          const SizedBox(width: 12),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.2,
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Row(
+              children: [
+                Icon(icon, color: color, size: 20),
+                const SizedBox(width: 10),
+                Text(
+                  title,
+                  style: GoogleFonts.inter(
+                    color: color,
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+              ],
             ),
           ),
+          const Divider(height: 1, color: Colors.white10),
+          if (expand)
+            Expanded(
+              child: Padding(padding: const EdgeInsets.all(20.0), child: child),
+            )
+          else
+            Padding(padding: const EdgeInsets.all(20.0), child: child),
         ],
       ),
     );
   }
 }
 
-//Sohan
+class LivePulse extends StatefulWidget {
+  const LivePulse({super.key});
+
+  @override
+  State<LivePulse> createState() => _LivePulseState();
+}
+
+class _LivePulseState extends State<LivePulse>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    )..repeat(reverse: true);
+    _animation = Tween<double>(begin: 0.5, end: 1.0).animate(_controller);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _animation,
+      builder: (context, child) {
+        return Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: NeonTheme.lime.withOpacity(_animation.value),
+            boxShadow: [
+              BoxShadow(
+                color: NeonTheme.lime.withOpacity(_animation.value * 0.6),
+                blurRadius: 8,
+                spreadRadius: 2,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class NeonLineChart extends StatelessWidget {
+  final List<FlSpot> spots;
+
+  const NeonLineChart({super.key, required this.spots});
+
+  @override
+  Widget build(BuildContext context) {
+    return LineChart(
+      LineChartData(
+        gridData: FlGridData(
+          show: true,
+          drawVerticalLine: false,
+          getDrawingHorizontalLine: (value) =>
+              FlLine(color: Colors.white10, strokeWidth: 1),
+        ),
+        titlesData: FlTitlesData(show: false),
+        borderData: FlBorderData(show: false),
+        lineBarsData: [
+          LineChartBarData(
+            spots: spots.isEmpty ? [const FlSpot(0, 0)] : spots,
+            isCurved: true,
+            color: NeonTheme.cyan,
+            barWidth: 3,
+            isStrokeCapRound: true,
+            dotData: const FlDotData(show: false),
+            belowBarData: BarAreaData(
+              show: true,
+              color: NeonTheme.cyan.withOpacity(0.2),
+            ),
+          ),
+        ],
+        minY: 0,
+        maxY: 2, // Adjust based on expected anomaly score range
+      ),
+    );
+  }
+}
+
+class SensorImpactBars extends StatelessWidget {
+  final List<TopCause> causes;
+
+  const SensorImpactBars({super.key, required this.causes});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: causes.map((cause) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    cause.sensor.toUpperCase().replaceAll('_', ' '),
+                    style: GoogleFonts.inter(
+                      color: NeonTheme.textDim,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    cause.impact.toStringAsFixed(2),
+                    style: GoogleFonts.inter(
+                      color: NeonTheme.lime,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: (cause.impact / 2.0).clamp(0.0, 1.0),
+                  backgroundColor: Colors.white10,
+                  color: NeonTheme.lime,
+                  minHeight: 8,
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+}
+
+class SeverityGauge extends StatelessWidget {
+  final String severity;
+
+  const SeverityGauge({super.key, required this.severity});
+
+  Color _getColor() {
+    switch (severity.toLowerCase()) {
+      case 'critical':
+        return NeonTheme.red;
+      case 'high':
+        return NeonTheme.orange;
+      case 'warning':
+        return Colors.yellow;
+      default:
+        return NeonTheme.lime;
+    }
+  }
+
+  double _getPercent() {
+    switch (severity.toLowerCase()) {
+      case 'critical':
+        return 1.0;
+      case 'high':
+        return 0.75;
+      case 'warning':
+        return 0.5;
+      default:
+        return 0.25;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _getColor();
+    return CircularPercentIndicator(
+      radius: 60.0,
+      lineWidth: 12.0,
+      percent: _getPercent(),
+      center: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            "SEVERITY",
+            style: GoogleFonts.inter(color: NeonTheme.textDim, fontSize: 10),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            severity.toUpperCase(),
+            style: GoogleFonts.inter(
+              color: color,
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+            ),
+          ),
+        ],
+      ),
+      progressColor: color,
+      backgroundColor: Colors.white10,
+      circularStrokeCap: CircularStrokeCap.round,
+      animation: true,
+    );
+  }
+}
+
+class GlowingMetricCard extends StatelessWidget {
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color color;
+
+  const GlowingMetricCard({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white10),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.2),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: color, size: 20),
+          ),
+          const SizedBox(width: 16),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: GoogleFonts.inter(
+                  color: NeonTheme.textDim,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                value,
+                style: GoogleFonts.inter(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
