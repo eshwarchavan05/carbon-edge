@@ -29,7 +29,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   double _xValue = 0;
   String _selectedMachine = "Kiln A";
   String _selectedChartTab = "Temperature";
-  
+
   final KilnService _kilnService = KilnService();
   Map<String, dynamic>? _kilnData;
   StreamSubscription? _subscription;
@@ -38,18 +38,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void initState() {
     super.initState();
     _generateInitialData();
-    
+
     _kilnService.connect();
-    _subscription = _kilnService.dataStream.listen((data) {
-      print("WebSocket Data: $data"); // Debugging
-      if (mounted) {
-        setState(() {
-          _kilnData = data;
-        });
-      }
-    }, onError: (err) {
-      print("Stream Error: $err");
-    });
+    _subscription = _kilnService.dataStream.listen(
+      (data) {
+        // print("WebSocket Data: $data"); // Debugging
+        if (mounted) {
+          // Only update state if we have valid sensor data
+          if (data.containsKey('latest_sensor_values') &&
+              data['latest_sensor_values'] is Map &&
+              data['latest_sensor_values'].containsKey('plant_1')) {
+            final plantData = data['latest_sensor_values']['plant_1'];
+            if (plantData != null && plantData.containsKey('values')) {
+              setState(() {
+                _kilnData = plantData['values'];
+              });
+            }
+          }
+          // If the data doesn't contain the expected structure, we simply ignore it
+          // and keep the last known good values.
+        }
+      },
+      onError: (err) {
+        print("Stream Error: $err");
+      },
+    );
 
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       _updateData();
@@ -76,11 +89,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     // Seed random based on machine name length to give deterministic but different starting points
     int seed = machineName.length;
-    
+
     for (int i = 0; i < 30; i++) {
       double energy = 40 + sin(i * 0.2 + seed) * 10 + _random.nextDouble() * 5;
       double fuel = 30 + cos(i * 0.2 + seed) * 8 + _random.nextDouble() * 4;
-      double pressure = 25 + sin(i * 0.15 + seed) * 6 + _random.nextDouble() * 3;
+      double pressure =
+          25 + sin(i * 0.15 + seed) * 6 + _random.nextDouble() * 3;
       _energySpots.add(FlSpot(i.toDouble(), energy));
       _fuelSpots.add(FlSpot(i.toDouble(), fuel));
       _pressureSpots.add(FlSpot(i.toDouble(), pressure));
@@ -92,21 +106,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   void _updateData() {
     if (!mounted) return;
-    
+
     // _fetchData(); // Removed, using stream
 
     setState(() {
       _xValue += 1;
       // Add some variation based on selected machine
-      double offset = _selectedMachine.length.toDouble(); 
-      double energy = 40 + sin(_xValue * 0.2 + offset) * 10 + _random.nextDouble() * 5;
-      double fuel = 30 + cos(_xValue * 0.2 + offset) * 8 + _random.nextDouble() * 4;
-      double pressure = 25 + sin(_xValue * 0.15 + offset) * 6 + _random.nextDouble() * 3;
-      
+      double offset = _selectedMachine.length.toDouble();
+      double energy =
+          40 + sin(_xValue * 0.2 + offset) * 10 + _random.nextDouble() * 5;
+      double fuel =
+          30 + cos(_xValue * 0.2 + offset) * 8 + _random.nextDouble() * 4;
+      double pressure =
+          25 + sin(_xValue * 0.15 + offset) * 6 + _random.nextDouble() * 3;
+
       _energySpots.add(FlSpot(_xValue, energy));
       _fuelSpots.add(FlSpot(_xValue, fuel));
       _pressureSpots.add(FlSpot(_xValue, pressure));
-      
+
       if (_energySpots.length > 30) {
         _energySpots.removeAt(0);
         _fuelSpots.removeAt(0);
@@ -152,7 +169,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           const SizedBox(height: 24),
                           _buildSecondaryCharts(),
                           const SizedBox(height: 24),
-                          PlantHeatmap(isMobile: false, selectedMachine: _selectedMachine),
+                          PlantHeatmap(
+                            isMobile: false,
+                            selectedMachine: _selectedMachine,
+                          ),
                         ],
                       ),
                     ),
@@ -231,7 +251,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               Icons.keyboard_arrow_down,
               color: AppTheme.textSecondary,
             ),
-            items: MachineData.machines.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+            items: MachineData.machines
+                .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                .toList(),
             onChanged: (val) {
               setState(() {
                 _selectedMachine = val!;
@@ -245,14 +267,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   List<Map<String, dynamic>> _getKPIsForMachine(String machineName) {
     final random = Random(machineName.hashCode);
-    
+
     // Helper to get random trend
     String getTrend() => random.nextBool() ? "↗" : "↓";
     bool getPos() => random.nextBool();
 
     if (machineName == "Kiln A") {
       final data = _kilnData ?? MachineSimulationService.getKilnData();
-      
+
       String fmt(dynamic val, [int decimals = 0]) {
         if (val == null) return "--";
         if (val is num) return val.toStringAsFixed(decimals);
@@ -699,7 +721,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final random = Random(machineName.hashCode);
     return List.generate(6, (index) {
       double value = 60 + random.nextDouble() * 50;
-      Color color = value > 100 ? AppTheme.neonRed : (value > 80 ? AppTheme.neonCyan : AppTheme.neonOrange);
+      Color color = value > 100
+          ? AppTheme.neonRed
+          : (value > 80 ? AppTheme.neonCyan : AppTheme.neonOrange);
       return _buildBarGroup(index, value, color);
     });
   }
@@ -817,35 +841,51 @@ class _DashboardScreenState extends State<DashboardScreen> {
     double v2 = 20 + random.nextDouble() * 20;
     double v3 = 20 + random.nextDouble() * 20;
     double v4 = 100 - v1 - v2 - v3;
-    
+
     return [
       PieChartSectionData(
         value: v1,
         title: '${v1.toInt()}%',
         color: AppTheme.neonOrange,
         radius: 50,
-        titleStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+        titleStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+          color: Colors.white,
+        ),
       ),
       PieChartSectionData(
         value: v2,
         title: '${v2.toInt()}%',
         color: AppTheme.neonCyan,
         radius: 50,
-        titleStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+        titleStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+          color: Colors.white,
+        ),
       ),
       PieChartSectionData(
         value: v3,
         title: '${v3.toInt()}%',
         color: AppTheme.neonGreen,
         radius: 50,
-        titleStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+        titleStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+          color: Colors.white,
+        ),
       ),
       PieChartSectionData(
         value: v4,
         title: '${v4.toInt()}%',
         color: AppTheme.neonRed,
         radius: 50,
-        titleStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+        titleStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+          color: Colors.white,
+        ),
       ),
     ];
   }
@@ -965,7 +1005,7 @@ class _LegendItem extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(  
+        Container(
           width: 8,
           height: 8,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
