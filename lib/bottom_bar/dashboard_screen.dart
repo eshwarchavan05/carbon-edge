@@ -192,7 +192,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          "Plant Dashboard – Live Overview",
+          "$_selectedMachine Dashboard",
           style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.bold,
