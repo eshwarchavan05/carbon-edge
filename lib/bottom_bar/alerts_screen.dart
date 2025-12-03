@@ -240,45 +240,10 @@ class _AlertsScreenState extends State<AlertsScreen> {
     });
 
     // Show notification
-    _showAlertNotification(newAlert);
+    // _showAlertNotification(newAlert);
   }
 
-  void _showAlertNotification(Map<String, dynamic> alert) {
-    if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Icon(
-              Icons.warning_amber_rounded,
-              color: _getSeverityColor(alert["severity"]),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    alert["title"],
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  Text(
-                    alert["machine"],
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: AppTheme.surfaceDark,
-        duration: const Duration(seconds: 4),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
 
   void _deleteAlert(int index) {
     setState(() {
@@ -410,7 +375,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
           Text(
             'Active Alerts: ${_filteredAlerts.length}',
             style: const TextStyle(
-              color: AppTheme.textPrimary,
+              color: AppTheme.neonCyan,
               fontWeight: FontWeight.w600,
               fontSize: 13,
             ),
@@ -741,8 +706,8 @@ class _AlertsScreenState extends State<AlertsScreen> {
                       const SizedBox(height: 6),
                       Text(
                         alert["description"],
-                        style: const TextStyle(
-                          color: AppTheme.textSecondary,
+                        style: TextStyle(
+                          color: AppTheme.textPrimary.withValues(alpha: 0.9),
                           fontSize: 13,
                         ),
                       ),
@@ -880,8 +845,8 @@ class _AlertsScreenState extends State<AlertsScreen> {
                   const SizedBox(height: 8),
                   Text(
                     alert["rootCauseDetail"] ?? "Pattern detected by AI model",
-                    style: const TextStyle(
-                      color: AppTheme.textSecondary,
+                    style: TextStyle(
+                      color: AppTheme.textPrimary.withValues(alpha: 0.8),
                       fontSize: 13,
                     ),
                   ),
@@ -983,8 +948,8 @@ class _AlertsScreenState extends State<AlertsScreen> {
                 ),
                 child: Text(
                   alert["eventLog"],
-                  style: const TextStyle(
-                    color: AppTheme.textSecondary,
+                  style: TextStyle(
+                    color: AppTheme.textPrimary.withValues(alpha: 0.8),
                     fontSize: 13,
                     height: 1.5,
                     fontFamily: 'monospace',

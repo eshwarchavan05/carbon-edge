@@ -2,7 +2,6 @@ import 'package:carbonedge/bottom_bar/ai_recommendations_screen.dart';
 import 'package:carbonedge/bottom_bar/alerts_screen.dart';
 import 'package:carbonedge/bottom_bar/connect_scada_screen.dart';
 import 'package:carbonedge/bottom_bar/dashboard_screen.dart';
-import 'package:carbonedge/bottom_bar/machines_screen.dart';
 import 'package:carbonedge/bottom_bar/reports_screen.dart';
 import 'package:carbonedge/profile_screen.dart';
 import 'package:carbonedge/theme/app_theme.dart';
